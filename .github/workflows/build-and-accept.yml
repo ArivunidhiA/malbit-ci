@@ -71,12 +71,27 @@ jobs:
                     flush=True)
               return passed
 
-          for name, isolated, sandboxed, premarked in (
-              ("host", False, False, False),
-              ("isolated-environment", True, False, False),
-              ("sandbox", False, True, False),
-              ("isolated-sandbox", True, True, False),
-              ("premarked-isolated-sandbox", True, True, True),
+          def check_disk_exclusion(name, sandbox, support, env):
+              try:
+                  result = subprocess.run([*sandbox, "/usr/bin/tmutil", "isexcluded", str(support)],
+                                          env=env, capture_output=True, timeout=15)
+                  excluded = result.returncode == 0 and result.stdout.startswith(b"[Excluded]")
+                  marker = subprocess.run(
+                      [*sandbox, "/usr/bin/xattr", "-p", "com.apple.metadata:com_apple_backup_excludeItem",
+                       str(support)], env=env, capture_output=True, timeout=15,
+                  ).returncode == 0
+              except subprocess.TimeoutExpired:
+                  excluded = marker = False
+              print(json.dumps({"storage_disk_probe": name, "tmutil_excluded": excluded,
+                                "explicit_marker_present": marker}), flush=True)
+
+          for name, isolated, sandbox_kind, premarked in (
+              ("host", False, None, False),
+              ("isolated-environment", True, None, False),
+              ("minimal-sandbox", True, "minimal", False),
+              ("sandbox", False, "full", False),
+              ("isolated-sandbox", True, "full", False),
+              ("premarked-isolated-sandbox", True, "full", True),
           ):
               profile = workspace / name / "profile"
               home, temporary, support = (profile / part for part in ("home", "tmp", "support"))
@@ -98,10 +113,17 @@ jobs:
                          MALBIT_CONFIG_PATH=str(support / "config.json"),
                          PATH=os.defpath + ":/opt/homebrew/bin") if isolated else None
               command = [sys.executable, "-IB", "-c", code, str(root / "sidecar"), str(support)]
-              sandbox = ["/usr/bin/sandbox-exec", "-p", "".join(policy)] if sandboxed else []
+              sandbox = ["/usr/bin/sandbox-exec", "-p", "".join(policy)] if sandbox_kind else []
+              if sandbox_kind == "minimal":
+                  sandbox[-1] = policy[0]
               if premarked:
                   check_storage("host-premark", command)
+              if sandbox_kind:
+                  check_disk_exclusion(f"{name}-before", sandbox, support, env)
               passed = check_storage(name, [*sandbox, *command], env)
+              if sandbox_kind:
+                  check_disk_exclusion(f"{name}-after", sandbox, support, env)
+                  check_disk_exclusion(f"{name}-after-host", [], support, None)
               if name == "isolated-sandbox":
                   isolated_passed = passed
           if not isolated_passed:
