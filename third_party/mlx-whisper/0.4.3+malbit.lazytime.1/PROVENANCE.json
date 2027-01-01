@@ -1,0 +1,16 @@
+{
+  "schema": "malbit.mlx-whisper.derivative-artifact.v1",
+  "original_wheel_sha256": "6b82b6597a994643a3e5496c7bc229a672e5ca308458455bfe276e76ae024489",
+  "original_bytes": 890544,
+  "derivative_wheel_sha256": "24fc037a0adcf80cfc83363f17c19cdeaa03a1c3281b603175c52283ebd7e69c",
+  "derivative_bytes": 2155017,
+  "upstream_repository": "https://github.com/ml-explore/mlx-examples",
+  "upstream_commit": "c1af8c46bd4c4704cff1561736a634cee38efc6c",
+  "upstream_license_url": "https://raw.githubusercontent.com/ml-explore/mlx-examples/c1af8c46bd4c4704cff1561736a634cee38efc6c/LICENSE",
+  "upstream_license_sha256": "ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01",
+  "patch_sha256": "62f45af063c67625cfc4ec76baeeafd0286585ba2ec7de13e9fb538774430cd9",
+  "source_correspondence": "13 canonical Python/requirements wheel members match commit; wheel-only legacy version.py0.1.0 absent upstream; NOT whole-wheel-from-commit attestation",
+  "reproducibility": "Accepted same-runtime portable repack.py3edb4bf9 invocation b9abba natural exit0; independent data-only49136b verified both distinct62-member archives byte-identical24fc037a to accepted derivative. Not independent-host reproducibility, installed-origin proof or adoption.",
+  "license_transport": "Full upstream notice is a sidecar; accepted wheel bytes are unchanged",
+  "models_options_and_warmup": "unchanged; no JIT/True capability/dependency disabled"
+}

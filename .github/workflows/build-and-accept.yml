@@ -1,0 +1,105 @@
+name: Build and accept
+"on":
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            format: dmg
+          - runner: windows-latest
+            format: nsis,msi
+          - runner: ubuntu-22.04
+            format: deb
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      MALBIT_RELEASE_CANDIDATE_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      MALBIT_RELEASE_SEQUENCE: ${{ github.run_number }}
+      MALBIT_RELEASE_SOURCE_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24.15.0"
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: "1.88.0"
+      - name: Install Linux native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch build inputs
+        shell: bash
+        run: |
+          python scripts/fetch_build_notices.py .
+          python scripts/fetch_acceptance_fleurs.py
+          cat >> .git/info/exclude <<'EOF'
+          /dist/
+          /node_modules/
+          /sidecar/.venv312/
+          /sidecar/models/silero_vad.onnx
+          /eval/data/fleurs-ko-en/
+          /src-tauri/target/
+          /src-tauri/gen/schemas/
+          /src-tauri/bundle-helpers/*-aarch64-apple-darwin
+          /packaging/macos/ollama-LICENSE.txt
+          /packaging/model-notices/common/3dspeaker-upstream-Apache-2.0.txt
+          __pycache__/
+          EOF
+      - name: Prepare macOS helper binaries
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/native"
+          bash scripts/build_macos_native_helpers.sh --source "$PWD/audiocap" --output "$out"
+          rustc -O packaging/malbit-sidecar-launcher.rs -o "$out/malbit-sidecar-launcher"
+          for helper in "$out"/*; do
+            cp "$helper" "src-tauri/bundle-helpers/${helper##*/}-aarch64-apple-darwin"
+          done
+      - name: Build installer
+        shell: bash
+        env:
+          FORMAT: ${{ matrix.format }}
+        run: pnpm exec tauri build --debug --ci --bundles "$FORMAT" --no-sign --config packaging/tauri.hosted-shell.conf.json
+      - name: Prepare real macOS inference
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          brew install ffmpeg ollama
+          python -m scripts.fetch_acceptance_model
+          python -m venv sidecar/.venv312
+          py=sidecar/.venv312/bin/python
+          wheel=third_party/mlx-whisper/0.4.3+malbit.lazytime.1/mlx_whisper-0.4.3+malbit.lazytime.1-py3-none-any.whl
+          "$py" scripts/verify_mlx_whisper_wheel.py "$wheel"
+          "$py" -m pip install -r sidecar/requirements.txt "$wheel" pyarrow
+          "$py" -c 'from huggingface_hub import snapshot_download; snapshot_download("mlx-community/whisper-large-v3-turbo")'
+          ollama serve > "$RUNNER_TEMP/ollama-provisioning.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
+              ollama pull qwen3:8b
+              exit
+            fi
+            sleep 1
+          done
+          exit 1
+      - name: Run acceptance
+        shell: bash
+        run: |
+          unset MALBIT_EVAL_MOCK
+          scripts/accept

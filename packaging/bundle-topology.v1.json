@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "platforms": {
+    "macos-arm64": {
+      "required_files": [
+        "Contents/Info.plist",
+        "Contents/_CodeSignature/CodeResources",
+        "Contents/MacOS/malbit",
+        "Contents/MacOS/malbit-sidecar-launcher",
+        "Contents/MacOS/system-audio-capture",
+        "Contents/MacOS/mic-capture",
+        "Contents/MacOS/resource-monitor",
+        "Contents/MacOS/meeting-activity",
+        "Contents/MacOS/screen-names",
+        "Contents/MacOS/speech-draft",
+        "Contents/Resources/runtime/macos-runtime-inputs.json",
+        "Contents/Resources/runtime/python/bin/python3",
+        "Contents/Resources/runtime/python-runtime-attestation.json",
+        "Contents/Resources/release-artifact-authority.v1.json",
+        "Contents/Resources/release-artifact-contract.v2.json",
+        "Contents/Resources/ollama/ollama",
+        "Contents/Resources/sidecar/main.py",
+        "Contents/Resources/sidecar/startup_context.py",
+        "Contents/Resources/sidecar/malbit_config.py",
+        "Contents/Resources/sidecar/malbit-config.schema.json",
+        "Contents/Resources/sidecar/device_capabilities.py",
+        "Contents/Resources/sidecar/model_manager.py",
+        "Contents/Resources/sidecar/glossary_manifest.py",
+        "Contents/Resources/THIRD_PARTY_NOTICES.md"
+      ],
+      "required_nonempty_directories": [
+        "Contents/Resources/runtime/python",
+        "Contents/Resources/sidecar"
+      ],
+      "allowed_symlink_files": {
+        "Contents/Resources/runtime/python/bin/python3": "python3.12"
+      },
+      "repo_source_trees": {
+        "Contents/Resources/sidecar": {
+          "repo_directory": "sidecar",
+          "excluded_directory_names": [
+            "tests",
+            "__pycache__",
+            ".pytest_cache"
+          ],
+          "excluded_directory_prefixes": [
+            ".venv"
+          ]
+        }
+      },
+      "exact_directories": {
+        "Contents/Resources/models": [
+          "model-manifest.v2.json",
+          "model-manifest.v2.sig",
+          "public-key.txt"
+        ],
+        "Contents/Resources/profiles": [
+          "model-profiles.v2.json",
+          "model-profiles.v2.sig",
+          "public-key.txt"
+        ],
+        "Contents/Resources/glossary": [
+          "base-glossary-manifest.v1.json",
+          "protected_terms.json",
+          "domain_glossary.json",
+          "user_dictionary.json",
+          "user_vocabulary.json",
+          "source_side_ko_only.json"
+        ]
+      }
+    },
+    "windows-x86_64": {
+      "required_files": [
+        "helpers/malbit-sidecar-launcher.exe",
+        "helpers/malbit-audio-capture.exe",
+        "helpers/malbit-resource-monitor.exe",
+        "helpers/malbit-hardware-inventory.exe",
+        "helpers/malbit-meeting-activity.exe",
+        "runtime/python/python.exe",
+        "ollama/ollama.exe",
+        "whisper/whisper-server-windows-cuda-x64.exe",
+        "whisper/whisper-server-windows-auto-x64.exe",
+        "ffmpeg/ffmpeg.exe",
+        "sidecar/main.py",
+        "sidecar/startup_context.py",
+        "sidecar/malbit_config.py",
+        "sidecar/malbit-config.schema.json",
+        "sidecar/device_capabilities.py",
+        "sidecar/model_manager.py",
+        "sidecar/glossary_manifest.py",
+        "THIRD_PARTY_NOTICES.md",
+        "RUNTIME_INVENTORY.json",
+        "WINDOWS_FINAL_RUNTIME_INVENTORY.json",
+        "WINDOWS_FINAL_RUNTIME_RECEIPT.json",
+        "WINDOWS_APPROVED_WHEEL_INSTALL.json",
+        "WINDOWS_FINAL_NATIVE_SIGNATURES.json",
+        "PACKAGED_RUNTIME_HASHES.json",
+        "WINDOWS_PE_DEPENDENCY_AUDIT.json",
+        "policy/pe-system-allowlist.v1.json"
+      ],
+      "required_nonempty_directories": [
+        "runtime/python",
+        "sidecar",
+        "ollama",
+        "whisper",
+        "ffmpeg"
+      ],
+      "allowed_symlink_files": {},
+      "repo_source_trees": {
+        "sidecar": {
+          "repo_directory": "sidecar",
+          "excluded_directory_names": [
+            "tests",
+            "__pycache__",
+            ".pytest_cache"
+          ],
+          "excluded_directory_prefixes": [
+            ".venv"
+          ]
+        }
+      },
+      "exact_directories": {
+        "models": [
+          "model-manifest.windows-x86_64.v2.json",
+          "model-manifest.windows-x86_64.v2.sig",
+          "public-key.txt"
+        ],
+        "profiles": [
+          "model-profiles.v2.json",
+          "model-profiles.v2.sig",
+          "public-key.txt"
+        ],
+        "glossary": [
+          "base-glossary-manifest.v1.json",
+          "protected_terms.json",
+          "domain_glossary.json",
+          "user_dictionary.json",
+          "user_vocabulary.json",
+          "source_side_ko_only.json"
+        ]
+      }
+    }
+  }
+}

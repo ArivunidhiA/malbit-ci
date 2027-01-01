@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  LIVE as of 2026-08-20: scripts/install.sh and scripts/release_macos.sh both
+  explicitly pass this file to codesign's entitlements flag for the outer app
+  AND every nested Mach-O helper (mic-capture, system-audio-capture, etc.),
+  under hardened runtime, regardless of whether the signing identity is a
+  real Apple Developer ID or the stable self-signed "Malbit Local Signing"
+  identity (item 17). This does NOT require a real Developer ID; that claim
+  was true only of Tauri's own bundler auto-embedding, which these scripts
+  don't rely on. Verify with codesign's display/entitlements flags on the
+  installed helper binaries, not just the outer app: an earlier version of
+  this fix applied the entitlement to the app but left the helpers without
+  it, which silently blocked the AVAudioEngine mic tap in exactly the way
+  described below, since the helpers are separate spawned processes.
+-->
+<dict>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+</dict>
+</plist>

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://malbit.local/policy.schema.json",
+  "title": "Malbit administrator policy",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "disable_updater": {
+      "type": "boolean"
+    },
+    "disable_model_downloads": {
+      "type": "boolean"
+    },
+    "disable_diagnostics_export": {
+      "type": "boolean"
+    },
+    "require_content_encryption": {
+      "type": "boolean"
+    },
+    "recording_enabled": {
+      "type": "boolean"
+    },
+    "shared_model_root": {
+      "type": "string",
+      "minLength": 1
+    },
+    "managed_recordings_root": {
+      "type": "string",
+      "minLength": 1
+    },
+    "managed_glossary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority_id",
+        "key_id",
+        "ed25519_public_key",
+        "minimum_revision"
+      ],
+      "properties": {
+        "authority_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ed25519_public_key": {
+          "type": "string"
+        },
+        "minimum_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "require_immutable_runtime": {
+      "type": "boolean"
+    }
+  }
+}

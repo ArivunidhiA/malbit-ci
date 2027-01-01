@@ -1,0 +1,134 @@
+[
+  {
+    "id": "public-01",
+    "transcript": "Check Sample 1 at 300 kPa",
+    "translation": "시험 1 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-02",
+    "transcript": "Check Sample 2 at 300 kPa",
+    "translation": "시험 2 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-03",
+    "transcript": "Check Sample 3 at 300 kPa",
+    "translation": "시험 3 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-04",
+    "transcript": "Check Sample 4 at 300 kPa",
+    "translation": "시험 4 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-05",
+    "transcript": "Check Sample 5 at 300 kPa",
+    "translation": "시험 5 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-06",
+    "transcript": "Check Sample 6 at 300 kPa",
+    "translation": "시험 6 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-07",
+    "transcript": "Check Sample 7 at 300 kPa",
+    "translation": "시험 7 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-08",
+    "transcript": "Check Sample 8 at 300 kPa",
+    "translation": "시험 8 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-09",
+    "transcript": "Check Sample 9 at 300 kPa",
+    "translation": "시험 9 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-10",
+    "transcript": "Check Sample 10 at 300 kPa",
+    "translation": "시험 10 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-11",
+    "transcript": "Check Sample 11 at 300 kPa",
+    "translation": "시험 11 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  },
+  {
+    "id": "public-12",
+    "transcript": "Check Sample 12 at 300 kPa",
+    "translation": "시험 12 압력 300 kPa",
+    "direction": "en-ko",
+    "provenance": "synthetic public text; no meeting data",
+    "verified_by_owner": false,
+    "required_words": [
+      "kPa"
+    ]
+  }
+]

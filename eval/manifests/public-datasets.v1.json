@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "frozen_on": "2026-07-31",
+  "datasets": [
+    {
+      "id": "common-voice-scripted-25-ko",
+      "purpose": [
+        "asr-ko"
+      ],
+      "provider": "Mozilla Data Collective",
+      "release": "Common Voice Scripted Speech 25.0",
+      "repository": null,
+      "revision": null,
+      "locale": "ko",
+      "languages": [
+        "ko"
+      ],
+      "configs": [],
+      "splits": [
+        "test"
+      ],
+      "license": "CC0-1.0",
+      "landing_url": "https://commonvoice.mozilla.org/en/datasets",
+      "download_base": null,
+      "acquisition": "owner-authenticated-manual-download",
+      "expected_row_count": 554,
+      "row_count_breakdown": {
+        "test": 554,
+        "dev": 506,
+        "train": 678,
+        "validated_total": 1739,
+        "other": 4888,
+        "invalidated": 495
+      },
+      "expected_bytes": 216897230,
+      "archive_sha256": null,
+      "status": "awaiting_owner_approved_download",
+      "source_metadata": {
+        "retrieved_at": "2026-07-31",
+        "evidence_url": "https://raw.githubusercontent.com/common-voice/cv-dataset/main/datasets/scripted-speech/cv-corpus-25.0-2026-03-09.json",
+        "reported_bytes": 216897230,
+        "notes": "cv-dataset release-metadata JSON for cv-corpus-25.0-2026-03-09, locale 'ko': clips=7122, buckets.test=554, buckets.dev=506, buckets.train=678, buckets.validated=1739, users=200, totalHrs=10.3, validHrs=2.51. Mozilla ships one archive per locale (not per split), so the reproducible `test` bucket (554 clips) still requires downloading the full ~207 MB ko locale archive. Row count intentionally pins the held-out `test` bucket rather than `validated` to avoid any overlap with data a future fine-tune might train on. 2026-07-31: still blocked -- Mozilla discontinued official Hugging Face hosting for Common Voice in October 2025, so this official 25.0 release remains reachable only via a manual, browser-authenticated Mozilla Data Collective download and stays `awaiting_owner_approved_download`. See the separate `common-voice-22-0-ko` entry for a `verified_pinned`, scriptable substitute: an unofficial CC0-1.0 third-party mirror (`fsicoli/common_voice_22_0` on Hugging Face) of an older Common Voice release (22.0, not 25.0) -- not a replacement for this entry, just the nearest thing that could actually be downloaded and verified this session."
+      }
+    },
+    {
+      "id": "common-voice-scripted-25-en",
+      "purpose": [
+        "asr-en"
+      ],
+      "provider": "Mozilla Data Collective",
+      "release": "Common Voice Scripted Speech 25.0",
+      "repository": null,
+      "revision": null,
+      "locale": "en",
+      "languages": [
+        "en"
+      ],
+      "configs": [],
+      "splits": [
+        "test"
+      ],
+      "license": "CC0-1.0",
+      "landing_url": "https://commonvoice.mozilla.org/en/datasets",
+      "download_base": null,
+      "acquisition": "owner-authenticated-manual-download",
+      "expected_row_count": 16403,
+      "row_count_breakdown": {
+        "test": 16403,
+        "dev": 16403,
+        "train": 1147812,
+        "validated_total": 1881067,
+        "other": 382810,
+        "invalidated": 310527
+      },
+      "expected_bytes": 94318514032,
+      "archive_sha256": null,
+      "status": "awaiting_owner_approved_download",
+      "source_metadata": {
+        "retrieved_at": "2026-07-31",
+        "evidence_url": "https://raw.githubusercontent.com/common-voice/cv-dataset/main/datasets/scripted-speech/cv-corpus-25.0-2026-03-09.json",
+        "reported_bytes": 94318514032,
+        "notes": "cv-dataset release-metadata JSON for cv-corpus-25.0-2026-03-09, locale 'en': clips=2574404, buckets.test=16403, buckets.dev=16403, buckets.validated=1881067, users=99724, totalHrs=3765.76, validHrs=2751.56. WARNING for the owner: the full en-locale archive is ~94.3 GB (2.57M clips across every bucket) because Mozilla ships one archive per locale, not per split -- there is no official test-only download. The reproducible regression subset only needs the held-out `test` bucket (16,403 clips, roughly 24 hours at the corpus average 5.27s/clip). Before approving a ~94 GB pull, consider a smaller alternative such as an HF community mirror that exposes per-split parquet (e.g. a fsicoli/common_voice_* release) -- that would be a different acquisition/provenance path and needs its own owner approval, not a substitution made unilaterally here. 2026-07-31: still blocked -- Mozilla discontinued official Hugging Face hosting for Common Voice in October 2025, so this official 25.0 release remains reachable only via a manual, browser-authenticated Mozilla Data Collective download and stays `awaiting_owner_approved_download`. See the separate `common-voice-22-0-en` entry for a `verified_pinned`, scriptable substitute: an unofficial CC0-1.0 third-party mirror (`fsicoli/common_voice_22_0` on Hugging Face) of an older Common Voice release (22.0, not 25.0) -- not a replacement for this entry, just the nearest thing that could actually be downloaded and verified this session."
+      }
+    },
+    {
+      "id": "fleurs-ko-en",
+      "purpose": [
+        "asr-ko",
+        "asr-en",
+        "language-id",
+        "speech-translation"
+      ],
+      "provider": "Google",
+      "release": null,
+      "repository": "google/fleurs",
+      "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "locale": null,
+      "languages": [
+        "ko",
+        "en"
+      ],
+      "configs": [
+        "ko_kr",
+        "en_us"
+      ],
+      "splits": [
+        "validation",
+        "test"
+      ],
+      "license": "CC-BY-4.0",
+      "landing_url": "https://huggingface.co/datasets/google/fleurs",
+      "download_base": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "acquisition": "huggingface-pinned-revision",
+      "expected_row_count": 1649,
+      "row_count_breakdown": {
+        "ko_kr.validation": 226,
+        "ko_kr.test": 382,
+        "en_us.validation": 394,
+        "en_us.test": 647
+      },
+      "expected_bytes": 917693,
+      "archive_sha256": "b07d186a6ccef9b7e205577a1fdef467e9eeccad5b6ae4cf75abc675374caffe",
+      "status": "verified_pinned",
+      "source_metadata": {
+        "retrieved_at": "2026-07-31",
+        "evidence_url": "https://huggingface.co/api/datasets/google/fleurs",
+        "reported_bytes": 1099600000,
+        "notes": "Revision 70bb2e84b976b7e960aa89f1c648e09c59f894dd confirmed live via `GET /api/datasets/google/fleurs/revision/<sha>` (lastModified 2026-05-15, not gated/private/disabled). Row counts are the HF Dataset Viewer's per-config/per-split row counts for ko_kr and en_us validation+test. expected_bytes is an approximate sum of the four Parquet export sizes reported by the Viewer (170.2+291.2+236.5+401.7 MB, decimal MB) for just those splits -- NOT an official combined-archive size, and must be replaced with a locally measured byte count once actually downloaded."
+      }
+    },
+    {
+      "id": "flores-200-ko-en",
+      "purpose": [
+        "text-mt-ko-en",
+        "text-mt-en-ko"
+      ],
+      "provider": "Open Language Data Initiative (OLDI)",
+      "release": "FLORES+",
+      "repository": "openlanguagedata/flores_plus",
+      "revision": "5fec6c13f9e5a4db2f745d4ec0d7c9721ddc4f06",
+      "locale": null,
+      "languages": [
+        "kor_Hang",
+        "eng_Latn"
+      ],
+      "configs": [
+        "kor_Hang",
+        "eng_Latn"
+      ],
+      "splits": [
+        "dev",
+        "devtest"
+      ],
+      "license": "CC-BY-SA-4.0",
+      "landing_url": "https://huggingface.co/datasets/openlanguagedata/flores_plus",
+      "download_base": "https://huggingface.co/datasets/openlanguagedata/flores_plus/resolve/5fec6c13f9e5a4db2f745d4ec0d7c9721ddc4f06",
+      "acquisition": "gated-owner-acceptance-required",
+      "expected_row_count": 2009,
+      "row_count_breakdown": {
+        "dev": 997,
+        "devtest": 1012
+      },
+      "expected_bytes": 647189,
+      "archive_sha256": "d2f289351a8f118e889b3ae631de9a453e8fefd131adb9bc1dcf55aa714e0a4a",
+      "status": "verified_pinned",
+      "source_metadata": {
+        "retrieved_at": "2026-07-31",
+        "evidence_url": "https://huggingface.co/api/datasets/openlanguagedata/flores_plus",
+        "reported_bytes": null,
+        "notes": "SOURCE CORRECTION 2026-07-31: this entry previously (incorrectly) tracked facebook/flores -- that repo's own README states it 'is no longer being updated'. Retargeted to openlanguagedata/flores_plus, the actively-maintained FLORES+ successor (Open Language Data Initiative), confirmed via a plain unauthenticated GET https://huggingface.co/api/datasets/openlanguagedata/flores_plus (gated='auto', private=False, disabled=False, sha=5fec6c13f9e5a4db2f745d4ec0d7c9721ddc4f06, tags include license:cc-by-sa-4.0 -- same CC-BY-SA-4.0 license already recorded on this entry, so no license change). Per this repo's download-permission rule, the owner personally accepted the HF gate and ran `huggingface-cli download openlanguagedata/flores_plus dev/kor_Hang.jsonl dev/eng_Latn.jsonl devtest/kor_Hang.jsonl devtest/eng_Latn.jsonl --repo-type dataset --local-dir eval/data/flores-200-ko-en-raw` themselves, from their own terminal, not an agent turn. Pinned revision 5fec6c13f9e5a4db2f745d4ec0d7c9721ddc4f06 is the exact commit hash huggingface_hub's own download-metadata cache recorded for all four fetched files (eval/data/flores-200-ko-en-raw/.cache/huggingface/download/{dev,devtest}/{kor_Hang,eng_Latn}.jsonl.metadata), and matches the repo's current HEAD sha from the API call above. Real row counts, obtained by parsing all four JSONL files and joining Korean+English rows by their shared `id` field within each split (id sets matched exactly, no orphans): dev=997, devtest=1012, combined=2009 -- these match this entry's previously-documented estimate exactly, so expected_row_count/row_count_breakdown are unchanged; only the source (repository/revision/landing_url/download_base/provider/release/configs) is corrected here. The joined Korean<->English parallel-pair dataset was assembled at eval/data/flores-200-ko-en/ (flores-200-ko-en.pairs.tsv, the combined dev+devtest file, is the artifact whose hash is pinned below; dev.pairs.tsv/devtest.pairs.tsv are per-split convenience copies of the same join) -- separate from the raw per-language-file download at eval/data/flores-200-ko-en-raw/. archive_sha256/expected_bytes/expected_row_count below (once pinned) are computed by verify_local_artifact/pin_verified_artifact directly from flores-200-ko-en.pairs.tsv, not from the raw HF repo files."
+      }
+    },
+    {
+      "id": "common-voice-22-0-ko",
+      "purpose": [
+        "asr-ko"
+      ],
+      "provider": "fsicoli (unofficial community re-host of Mozilla Common Voice)",
+      "release": "Common Voice Corpus 22.0",
+      "repository": "fsicoli/common_voice_22_0",
+      "revision": "ae911de250fe9375d08e2daa2105b671d659d446",
+      "locale": "ko",
+      "languages": [
+        "ko"
+      ],
+      "configs": [],
+      "splits": [
+        "test"
+      ],
+      "license": "CC0-1.0",
+      "landing_url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0",
+      "download_base": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446",
+      "acquisition": "huggingface-pinned-revision",
+      "expected_row_count": 472,
+      "row_count_breakdown": {
+        "test": 472
+      },
+      "expected_bytes": 153696,
+      "archive_sha256": "db22f22fde0e15d5fd32a7aa91f92f037a778014ebec29034d1c835b4295768d",
+      "status": "verified_pinned",
+      "source_metadata": {
+        "retrieved_at": "2026-07-31",
+        "evidence_url": "https://huggingface.co/api/datasets/fsicoli/common_voice_22_0",
+        "reported_bytes": 14848512,
+        "notes": "THIRD-PARTY MIRROR, NOT the official Mozilla release -- do not confuse with the sibling entry `common-voice-scripted-25-ko`, which still correctly tracks the official Common Voice Scripted Speech 25.0 release and remains `awaiting_owner_approved_download` (Mozilla discontinued official Hugging Face hosting for Common Voice in October 2025; the only official path is now a manual, browser-authenticated download from the Mozilla Data Collective, which cannot be scripted). This entry instead pins `fsicoli/common_voice_22_0` on Hugging Face: an actively-maintained (217k+ downloads), CC0-1.0-licensed, NOT gated, unofficial re-hosting of Common Voice Corpus 22.0, whose dataset card states it 'was downloaded and converted from the project's website https://commonvoice.mozilla.org/'. Confirmed not gated/private/disabled via a plain unauthenticated `GET https://huggingface.co/api/datasets/fsicoli/common_voice_22_0` (gated=False, private=False, disabled=False, sha=ae911de250fe9375d08e2daa2105b671d659d446); files were downloaded with a plain unauthenticated HTTPS request (only an HF_TOKEN rate-limit suggestion header, no auth requirement) -- no Hugging Face credential was created for this. Same underlying CC0-1.0 license as the official release, but this is corpus version 22.0, not 25.0, and the row counts/splits below are specific to fsicoli's re-encoding of that 22.0 release, not the official Mozilla one. Pinned artifact is the raw `transcript/ko/test.tsv` as downloaded (one row per validated test-split clip, tab-separated, header row); the matching `audio/ko/test/ko_test_0.tar` (the only audio shard for this split/locale -- confirmed via a directory listing, not assumed) was downloaded alongside it and its extracted clip count was cross-checked against the tsv row count: 472 clips extracted from ko_test_0.tar exactly match the 472 data rows in transcript/ko/test.tsv (473 lines total including the header)."
+      }
+    },
+    {
+      "id": "common-voice-22-0-en",
+      "purpose": [
+        "asr-en"
+      ],
+      "provider": "fsicoli (unofficial community re-host of Mozilla Common Voice)",
+      "release": "Common Voice Corpus 22.0",
+      "repository": "fsicoli/common_voice_22_0",
+      "revision": "ae911de250fe9375d08e2daa2105b671d659d446",
+      "locale": "en",
+      "languages": [
+        "en"
+      ],
+      "configs": [],
+      "splits": [
+        "test"
+      ],
+      "license": "CC0-1.0",
+      "landing_url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0",
+      "download_base": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446",
+      "acquisition": "huggingface-pinned-revision",
+      "expected_row_count": 16401,
+      "row_count_breakdown": {
+        "test": 16401
+      },
+      "expected_bytes": 4913285,
+      "archive_sha256": "d2d3b5fc7b8194ecf1f7d1e17e6fda6332cc2d6179b81112e85c2c538ca153c8",
+      "status": "verified_pinned",
+      "source_metadata": {
+        "retrieved_at": "2026-07-31",
+        "evidence_url": "https://huggingface.co/api/datasets/fsicoli/common_voice_22_0",
+        "reported_bytes": 706425856,
+        "notes": "THIRD-PARTY MIRROR, NOT the official Mozilla release -- do not confuse with the sibling entry `common-voice-scripted-25-en`, which still correctly tracks the official Common Voice Scripted Speech 25.0 release and remains `awaiting_owner_approved_download` (Mozilla discontinued official Hugging Face hosting for Common Voice in October 2025; the only official path is now a manual, browser-authenticated download from the Mozilla Data Collective, which cannot be scripted). This entry instead pins `fsicoli/common_voice_22_0` on Hugging Face: an actively-maintained (217k+ downloads), CC0-1.0-licensed, NOT gated, unofficial re-hosting of Common Voice Corpus 22.0, whose dataset card states it 'was downloaded and converted from the project's website https://commonvoice.mozilla.org/'. Confirmed not gated/private/disabled via a plain unauthenticated `GET https://huggingface.co/api/datasets/fsicoli/common_voice_22_0` (gated=False, private=False, disabled=False, sha=ae911de250fe9375d08e2daa2105b671d659d446); files were downloaded with a plain unauthenticated HTTPS request (only an HF_TOKEN rate-limit suggestion header, no auth requirement) -- no Hugging Face credential was created for this. Same underlying CC0-1.0 license as the official release, but this is corpus version 22.0, not 25.0, and the row counts/splits below are specific to fsicoli's re-encoding of that 22.0 release, not the official Mozilla one. Pinned artifact is the raw `transcript/en/test.tsv` as downloaded (one row per validated test-split clip, tab-separated, header row); the matching `audio/en/test/en_test_0.tar` (the only audio shard for this split/locale -- confirmed via a directory listing, not assumed) was downloaded alongside it and its extracted clip count was cross-checked against the tsv row count: 16401 clips extracted from en_test_0.tar exactly match the 16401 data rows in transcript/en/test.tsv (16402 lines total including the header)."
+      }
+    }
+  ]
+}

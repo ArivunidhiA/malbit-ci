@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "release": "unreleased",
+  "note": "Enabled means the implementation has landed with real evidence, NOT that it is exposed in the shipped UI. See IMPLEMENTATION_CHECKLIST_2026-07-27.md for each completion_evidence_id.",
+  "features": {
+    "P1.001": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P1.001",
+      "default": true,
+      "requires": []
+    },
+    "P1.002": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P1.002",
+      "default": true,
+      "requires": [
+        "P1.001"
+      ]
+    },
+    "P1.003": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "none",
+      "completion_evidence_id": "P1.003",
+      "default": true,
+      "requires": [
+        "P1.002"
+      ]
+    },
+    "P1.004": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P1.004",
+      "default": true,
+      "requires": [
+        "P1.002"
+      ]
+    },
+    "P1.005": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P1.005",
+      "default": true,
+      "requires": [
+        "P1.002"
+      ]
+    },
+    "P1.006": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P1.006",
+      "default": true,
+      "requires": [
+        "P1.002"
+      ]
+    },
+    "P1.007": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P1.007",
+      "default": true,
+      "requires": [
+        "P1.002"
+      ]
+    },
+    "P1.008": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P1.008",
+      "default": true,
+      "requires": [
+        "P1.004"
+      ]
+    },
+    "P1.010": {
+      "enabled": true,
+      "platform": "macos",
+      "retention_class": "none",
+      "completion_evidence_id": "P1.010",
+      "default": true,
+      "requires": []
+    },
+    "P2.001": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P2.001",
+      "default": true,
+      "requires": [
+        "P1.005"
+      ]
+    },
+    "P2.002": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session_durable",
+      "completion_evidence_id": "P2.002",
+      "default": true,
+      "requires": [
+        "P2.001"
+      ]
+    },
+    "P2.003": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "session",
+      "completion_evidence_id": "P2.003",
+      "default": true,
+      "requires": [
+        "P2.001"
+      ]
+    },
+    "P2.004": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "none",
+      "completion_evidence_id": "P2.004",
+      "default": true,
+      "requires": [
+        "P2.001"
+      ]
+    },
+    "P2.005": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "none",
+      "completion_evidence_id": "P2.005",
+      "default": true,
+      "requires": [
+        "P2.004"
+      ]
+    },
+    "P2.006": {
+      "enabled": false,
+      "platform": "all",
+      "retention_class": "none",
+      "completion_evidence_id": "",
+      "default": null,
+      "requires": [
+        "P2.005"
+      ]
+    },
+    "P2.007": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "none",
+      "completion_evidence_id": "P2.007",
+      "default": true,
+      "requires": [
+        "P2.004"
+      ]
+    },
+    "P2.008": {
+      "enabled": true,
+      "platform": "all",
+      "retention_class": "none",
+      "completion_evidence_id": "P2.008",
+      "default": true,
+      "requires": [
+        "P2.004"
+      ]
+    }
+  },
+  "manifest_digest": "92fb5cdabd3ae82685adb90e36c1b474c03b96811cb975ce1e31c58968d03113"
+}

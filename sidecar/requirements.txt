@@ -1,0 +1,30 @@
+# Malbit - Python ML sidecar dependencies
+# Target: Python 3.12 (mlx-whisper has no 3.13/3.14 wheels yet).
+# Apple Silicon GPU STT via MLX. 100% local, zero cloud APIs.
+#
+# Setup:
+#   uv venv .venv312 --python 3.12
+#   uv pip install --python .venv312 -r requirements.txt
+
+-r requirements-macos-arm64.txt
+
+# The entries below remain as documentation for the shared runtime; their
+# version pins live in requirements-common.txt and are resolved into immutable
+# platform-specific locks for release builds.
+# httpx: used directly by translate.py (is_connection_error's transport-error
+# classification). Previously only a transitive dependency of ollama==0.6.2;
+# pinned explicitly now that we import it ourselves, so a future ollama
+# release changing its own httpx pin can't silently break `import translate`.
+## httpx==0.28.1
+# Offline Ed25519 verification for signed model manifests. This never performs
+# network I/O; model_manager.py verifies before accepting any download URL.
+## cryptography==45.0.5
+
+# On-device speaker diarization (CAM++ embedding ONNX via sherpa-onnx).
+# 100% local: the ~28MB ONNX model is bundled in sidecar/models/ and
+# integrity-verified on load (see integrity.KNOWN_MODELS). No network at runtime.
+## sherpa-onnx==1.13.3
+
+# Optional "Fast" translation engine (OPUS-MT / Marian via transformers).
+# Not installed by default - the default "Quality" engine uses Ollama.
+# Enable with:  uv pip install --python .venv312 -r requirements-fast.txt

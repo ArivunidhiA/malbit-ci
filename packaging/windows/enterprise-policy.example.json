@@ -1,0 +1,10 @@
+{
+  "$schema": "./enterprise-policy.schema.json",
+  "disable_updater": true,
+  "disable_model_downloads": true,
+  "disable_diagnostics_export": false,
+  "require_content_encryption": false,
+  "recording_enabled": true,
+  "shared_model_root": "C:\\ProgramData\\Malbit\\Models",
+  "managed_recordings_root": "C:\\Users\\Public\\Documents\\Malbit Sessions"
+}

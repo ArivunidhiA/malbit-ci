@@ -1,0 +1,13 @@
+{
+  "build": {
+    "beforeBuildCommand": "cargo build --release --manifest-path native/windows-runtime/Cargo.toml --target x86_64-pc-windows-msvc --bin malbit-audio-capture --bin malbit-resource-monitor --bin malbit-hardware-inventory --bin malbit-meeting-activity && pnpm build"
+  },
+  "bundle": {
+    "resources": {
+      "../native/windows-runtime/target/x86_64-pc-windows-msvc/release/malbit-audio-capture.exe": "helpers/malbit-audio-capture.exe",
+      "../native/windows-runtime/target/x86_64-pc-windows-msvc/release/malbit-resource-monitor.exe": "helpers/malbit-resource-monitor.exe",
+      "../native/windows-runtime/target/x86_64-pc-windows-msvc/release/malbit-hardware-inventory.exe": "helpers/malbit-hardware-inventory.exe",
+      "../native/windows-runtime/target/x86_64-pc-windows-msvc/release/malbit-meeting-activity.exe": "helpers/malbit-meeting-activity.exe"
+    }
+  }
+}

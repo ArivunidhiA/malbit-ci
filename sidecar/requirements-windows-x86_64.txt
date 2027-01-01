@@ -1,0 +1,2 @@
+# ASR is the separately signed app-owned whisper.cpp server, not a Python wheel.
+-r requirements-common.txt

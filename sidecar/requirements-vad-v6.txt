@@ -1,0 +1,2 @@
+# Optional HL-26 local experiment. No PyTorch / silero-vad Python package.
+onnxruntime==1.23.2

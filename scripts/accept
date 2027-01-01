@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ "$(uname -s)" != Darwin ]]; then
+    echo "Rendered caption acceptance is currently supported on macOS only." >&2
+    exit 1
+fi
+python=python3
+if [[ -x sidecar/.venv312/bin/python ]]; then
+    python=sidecar/.venv312/bin/python
+fi
+exec "${MALBIT_ACCEPT_PYTHON:-$python}" -m acceptance.run "$@"

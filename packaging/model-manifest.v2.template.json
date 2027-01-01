@@ -1,0 +1,115 @@
+{
+  "schema_version": 2,
+  "release_identity": {
+    "candidate_id": "REPLACE_WITH_CANDIDATE_ID",
+    "source_git_commit": "REPLACE_WITH_40_HEX_GIT_COMMIT",
+    "app_version": "0.1.0",
+    "release_tag": "v0.1.0",
+    "release_sequence": 0
+  },
+  "release": "models-macos-arm64-v2",
+  "artifacts": [
+    {
+      "id": "whisper-large-v3-turbo",
+      "kind": "asr-model",
+      "version": "mlx-community-a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb",
+      "platform": "macos-arm64",
+      "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_URL",
+      "bytes": 1613980746,
+      "sha256": "4361be6c1fa3b591f8d00d24a08bd75240fe890a20f9f83c785d891baa6bdf2e",
+      "license": "MIT",
+      "format": "zip",
+      "destination": "whisper/large-v3-turbo",
+      "extracted_bytes": 1613980110,
+      "content_manifest_sha256": "7e11de76f3664917e81746e5920c4550fcc57f15c3f2be85d3974c667b0b240e",
+      "runtime_name": "whisper-large-v3-turbo",
+      "minimum_app_version": "0.1.0"
+    },
+    {
+      "id": "qwen3-8b-ollama",
+      "kind": "translation-model",
+      "version": "ollama-manifest-500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "platform": "macos-arm64",
+      "bytes": 5225390625,
+      "sha256": "27471f8abc983a522c670a05474bb0504e12a7173b7aaac017592f75530b1b6e",
+      "parts": [
+        {
+          "id": "qwen3-8b-ollama.part-0000",
+          "index": 0,
+          "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_PART_0000_URL",
+          "bytes": 2000000000,
+          "sha256": "5e50154fda8eb7a9f95da5b1765d37865e6cc165a04c7713bd04c25dd4f25cbf"
+        },
+        {
+          "id": "qwen3-8b-ollama.part-0001",
+          "index": 1,
+          "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_PART_0001_URL",
+          "bytes": 2000000000,
+          "sha256": "4aabe1930320a3efa5021a3b98baa3dbf0ac8467bcfbf935bf88d92becead190"
+        },
+        {
+          "id": "qwen3-8b-ollama.part-0002",
+          "index": 2,
+          "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_PART_0002_URL",
+          "bytes": 1225390625,
+          "sha256": "228dfe764ee9997f8a90a7c2d9363d21768ccb23ea8ecac8d57be74e034bdd03"
+        }
+      ],
+      "license": "Apache-2.0",
+      "format": "zip",
+      "destination": "ollama/qwen3-8b",
+      "extracted_bytes": 5225389023,
+      "content_manifest_sha256": "8b22bd44cf6d6aef7caac03ee5a70ef9052b6ac7e40d5b420456179db148b59b",
+      "runtime_name": "qwen3:8b",
+      "minimum_app_version": "0.1.0"
+    },
+    {
+      "bytes": 2497296392,
+      "content_manifest_sha256": "d4380669dd78baa06dea7da17c8cd3e2e3aa988737742bbd88ba9374cdda0654",
+      "destination": "ollama/qwen3-4b",
+      "extracted_bytes": 2497294790,
+      "format": "zip",
+      "id": "qwen3-4b-ollama",
+      "kind": "translation-model",
+      "license": "Apache-2.0",
+      "minimum_app_version": "0.1.0",
+      "parts": [
+        {
+          "bytes": 2000000000,
+          "id": "qwen3-4b-ollama.part-0000",
+          "index": 0,
+          "sha256": "8d905af25abfa68370ba7a90e7ae3abd81a5c354d3186b442316bde95837ba69",
+          "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_PART_0000_URL"
+        },
+        {
+          "bytes": 497296392,
+          "id": "qwen3-4b-ollama.part-0001",
+          "index": 1,
+          "sha256": "a7fb5cb10b1cfbb182648a1ad8ae2bf94cb88189f00b80370fc363fadc22132f",
+          "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_PART_0001_URL"
+        }
+      ],
+      "platform": "macos-arm64",
+      "runtime_name": "qwen3:4b",
+      "sha256": "25ef746c5c273553abab7d9f98bb496eef99475f4d09fa15a845d7bfa0acd6b2",
+      "version": "ollama-manifest-359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+    }
+  ],
+  "smoke_tests": [
+    {
+      "path": "whisper/large-v3-turbo/checksums.json",
+      "minimum_bytes": 1,
+      "magic_hex": "7b"
+    },
+    {
+      "path": "ollama/qwen3-8b/manifests/registry.ollama.ai/library/qwen3/8b",
+      "minimum_bytes": 1,
+      "magic_hex": "7b"
+    },
+    {
+      "path": "ollama/qwen3-4b/manifests/registry.ollama.ai/library/qwen3/4b",
+      "minimum_bytes": 1,
+      "magic_hex": "7b"
+    }
+  ]
+}

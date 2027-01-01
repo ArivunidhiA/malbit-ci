@@ -1,0 +1,172 @@
+{
+  "registryVersion": 1,
+  "domain": "malbit.translation.safety",
+  "unknownIdentifierPolicy": "reject",
+  "identifiers": {
+    "arrow_residue": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output still contains an unresolved arrow/markup residue token."
+    },
+    "audit_misuse": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "en-ko only: \"audit\" rendered as 안전검사 (safety inspection) instead of 심사/감사."
+    },
+    "bilingual_weekday_cutoff_changed": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "A recognized English or Korean weekday deadline is missing or changed in translation."
+    },
+    "conditional_threshold_changed": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "An explicit bilingual comparison changes direction or inclusivity at the same measurement, or a recognized conditional cutoff changes inclusivity."
+    },
+    "leak_rate_dropped": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "An explicitly named leak rate measured in sccm has no corresponding leak measurement in translation."
+    },
+    "direction_mismatch": {
+      "dimension": "direction_and_script",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Independent source+output language detection contradicts the requested direction."
+    },
+    "empty": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output is empty/whitespace-only."
+    },
+    "han": {
+      "dimension": "direction_and_script",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "en-ko only: output contains Han characters the source did not have."
+    },
+    "helper_phrase": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output contains a declared meta/helper phrase (e.g. \"here is the translation\")."
+    },
+    "invented_currency": {
+      "dimension": "protected_entities",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "A target-language currency marker was added although the source had no currency, budget, cost, price, or amount cue."
+    },
+    "invented_person_detail": {
+      "dimension": "protected_entities",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "en-ko only: the output added a Korean company rank/name detail although the source did not declare a rank."
+    },
+    "invented_time_of_day": {
+      "dimension": "protected_entities",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "A target-language clock marker was added although the source had no time-of-day cue."
+    },
+    "kana": {
+      "dimension": "direction_and_script",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output contains Japanese kana, which is never a valid ko/en target script."
+    },
+    "korean_passthrough": {
+      "dimension": "direction_and_script",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "ko-en only: output is still substantially Hangul instead of English."
+    },
+    "layer_a_value_added": {
+      "dimension": "layer_a",
+      "producer": "sidecar/layer_a.py::align_layer_a",
+      "description": "Output contains a Layer A fact (quantity/date/ordinal/tolerance/part-id) the source did not declare."
+    },
+    "layer_a_value_dropped": {
+      "dimension": "layer_a",
+      "producer": "sidecar/layer_a.py::align_layer_a",
+      "description": "A Layer A fact declared in the source is missing from the output."
+    },
+    "layer_a_value_unit_swapped": {
+      "dimension": "layer_a",
+      "producer": "sidecar/layer_a.py::align_layer_a",
+      "description": "The same numeric core survived but its declared unit changed (e.g. kPa -> psi)."
+    },
+    "length_blowup": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output length is a runaway multiple of the source length."
+    },
+    "low_hangul_ratio": {
+      "dimension": "direction_and_script",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "en-ko only: output's alphabetic content is not predominantly Hangul."
+    },
+    "mandarin_count_minimum_dropped": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "A recognized Mandarin minimum item count is missing or changed in translation."
+    },
+    "mandarin_revision_mismatch": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "A single-letter revision code in a Mandarin source is missing, changed, or reordered in English."
+    },
+    "mandarin_weekday_cutoff_changed": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "A declared Mandarin weekday deadline is missing or changed in translation."
+    },
+    "month_mismatch": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Both sides name a calendar month and the sets differ (e.g. 7월 rendered as March). Complements layer_a date alignment, which only sees a month once BOTH sides parse as a full date."
+    },
+    "negation_flip": {
+      "dimension": "declared_negation",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Declared polarity-operator count differs between source and output."
+    },
+    "number_dropped": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "A protected source number or a recognized Mandarin count lower bound is missing or changed in the output."
+    },
+    "placeholder": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output still contains an unresolved model placeholder token."
+    },
+    "protected_name_dropped": {
+      "dimension": "protected_entities",
+      "producer": "eval/harness/accuracy.py::_protected_recall",
+      "description": "A declared protected person name is not recalled in the output. sidecar/layer_a.py never extracts person names, so this identifier is graded by the eval harness's protected-token recall check, not by translate.py's deterministic validator -- see eval/tests/test_name_preservation.py."
+    },
+    "questionification": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "en-ko only: a non-interrogative English source became a Korean question."
+    },
+    "repetition_loop": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output degenerates into a repeating token/phrase loop."
+    },
+    "sentinel_only": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output is only ellipsis/sentinel punctuation for a meaningful source."
+    },
+    "source_echo": {
+      "dimension": "surface_integrity",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "Output is an unchanged echo of the source (no translation occurred)."
+    },
+    "unit_dropped": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate.py::_deterministic_translation_failures",
+      "description": "A recognized source unit is absent from the output (soft: Korean may transliterate units)."
+    },
+    "weekday_changed": {
+      "dimension": "layer_a",
+      "producer": "sidecar/translate_validators.py::_deterministic_translation_failures",
+      "description": "A recognized weekday reference is missing or changed in translation."
+    }
+  }
+}

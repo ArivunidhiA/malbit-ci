@@ -1,0 +1,80 @@
+[
+  {
+    "name": "defaults",
+    "policy": {},
+    "accepted": true
+  },
+  {
+    "name": "immutable",
+    "policy": {
+      "require_immutable_runtime": true
+    },
+    "accepted": true
+  },
+  {
+    "name": "managed glossary",
+    "policy": {
+      "managed_glossary": {
+        "authority_id": "company-it",
+        "key_id": "glossary-1",
+        "ed25519_public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "minimum_revision": 3
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "unknown key",
+    "policy": {
+      "unknown": true
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong bool type",
+    "policy": {
+      "recording_enabled": 1
+    },
+    "accepted": false
+  },
+  {
+    "name": "negative glossary revision",
+    "policy": {
+      "managed_glossary": {
+        "authority_id": "company-it",
+        "key_id": "glossary-1",
+        "ed25519_public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "minimum_revision": -1
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "null $schema",
+    "policy": {
+      "$schema": null
+    },
+    "accepted": false
+  },
+  {
+    "name": "null shared_model_root",
+    "policy": {
+      "shared_model_root": null
+    },
+    "accepted": false
+  },
+  {
+    "name": "null managed_recordings_root",
+    "policy": {
+      "managed_recordings_root": null
+    },
+    "accepted": false
+  },
+  {
+    "name": "null managed_glossary",
+    "policy": {
+      "managed_glossary": null
+    },
+    "accepted": false
+  }
+]

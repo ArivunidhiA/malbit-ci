@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "components": [
+    {
+      "destination": "ffmpeg",
+      "entrypoint": "ffmpeg.exe",
+      "files": [],
+      "id": "ffmpeg",
+      "license": "LGPL-2.1-or-later",
+      "license_evidence": {
+        "buildconf_sha256": "REPLACE_WITH_FFMPEG_BUILD_CONF_SHA256",
+        "configure_flags": [
+          "REPLACE_WITH_EACH_FFMPEG_BUILDCONF_FLAG_IN_OUTPUT_ORDER"
+        ],
+        "corresponding_source_sha256": "REPLACE_WITH_CORRESPONDING_SOURCE_ARCHIVE_SHA256",
+        "corresponding_source_url": "https://REPLACE_WITH_CORRESPONDING_SOURCE_ARCHIVE_URL",
+        "license_files": [
+          "REPLACE_WITH_BUNDLED_LGPL_LICENSE_RELATIVE_PATH"
+        ]
+      },
+      "source_commit": "REPLACE_WITH_RELEASE_TAG_OR_COMMIT",
+      "source_url": "https://ffmpeg.org/",
+      "tree_sha256": "REPLACE_WITH_CANONICAL_TREE_SHA256",
+      "version": "REPLACE_WITH_PINNED_VERSION"
+    },
+    {
+      "destination": "ollama",
+      "entrypoint": "ollama.exe",
+      "files": [],
+      "id": "ollama",
+      "license": "MIT",
+      "source_commit": "REPLACE_WITH_FULL_COMMIT",
+      "source_url": "https://github.com/ollama/ollama",
+      "tree_sha256": "REPLACE_WITH_CANONICAL_TREE_SHA256",
+      "version": "REPLACE_WITH_PINNED_VERSION"
+    },
+    {
+      "destination": "runtime/python",
+      "entrypoint": "python.exe",
+      "files": [],
+      "id": "python-runtime",
+      "license": "Python-2.0",
+      "source_commit": "REPLACE_WITH_RELEASE_TAG_OR_COMMIT",
+      "source_url": "https://www.python.org/downloads/windows/",
+      "tree_sha256": "REPLACE_WITH_CANONICAL_TREE_SHA256",
+      "version": "REPLACE_WITH_CPYTHON_3_12_VERSION"
+    },
+    {
+      "destination": "whisper",
+      "entrypoint": "whisper-server-windows-cuda-x64.exe",
+      "files": [],
+      "id": "whisper-runtime",
+      "license": "MIT",
+      "source_commit": "REPLACE_WITH_FULL_COMMIT",
+      "source_url": "https://github.com/ggml-org/whisper.cpp",
+      "tree_sha256": "REPLACE_WITH_CANONICAL_TREE_SHA256",
+      "version": "REPLACE_WITH_WHISPER_CPP_VERSION"
+    }
+  ]
+}

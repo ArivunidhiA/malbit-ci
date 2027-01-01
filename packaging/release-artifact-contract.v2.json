@@ -1,0 +1,49 @@
+{
+  "schema_version": 2,
+  "authority": "packaging/release-artifact-authority.v1.json",
+  "trust_anchors": {
+    "model": "packaging/model-public-key.txt",
+    "profile": "packaging/profile-public-key.txt"
+  },
+  "release_identity_fields": [
+    "candidate_id",
+    "source_git_commit",
+    "app_version",
+    "release_tag",
+    "release_sequence"
+  ],
+  "platforms": {
+    "macos-arm64": {
+      "production_runtime_supported": true,
+      "source_model": "packaging/model-manifest.v2.json",
+      "source_model_signature": "packaging/model-manifest.v2.sig",
+      "staged_model": "models/model-manifest.v2.json",
+      "staged_model_signature": "models/model-manifest.v2.sig"
+    },
+    "windows-x86_64": {
+      "production_runtime_supported": false,
+      "unsupported_reason": "Native held-handle boundaries for Ollama, whisper.cpp, and model consumption are not complete.",
+      "source_model": "packaging/model-manifest.windows-x86_64.v2.json",
+      "source_model_signature": "packaging/model-manifest.windows-x86_64.v2.sig",
+      "staged_model": "models/model-manifest.windows-x86_64.v2.json",
+      "staged_model_signature": "models/model-manifest.windows-x86_64.v2.sig"
+    }
+  },
+  "source_profile": "packaging/model-profiles.v2.json",
+  "source_profile_signature": "packaging/model-profiles.v2.sig",
+  "staged_profile": "profiles/model-profiles.v2.json",
+  "staged_profile_signature": "profiles/model-profiles.v2.sig",
+  "staged_model_public_key": "models/public-key.txt",
+  "staged_profile_public_key": "profiles/public-key.txt",
+  "verifier_report_fields": [
+    "valid",
+    "platform",
+    "release_identity",
+    "model_release",
+    "model_manifest_canonical_sha256",
+    "model_key_fingerprint",
+    "profile_key_fingerprint"
+  ],
+  "runtime_readiness_gate": "scripts/verify_release_artifact_runtime_contract.py",
+  "legacy_aliases_permitted": false
+}

@@ -1,0 +1,1038 @@
+{
+  "schema_version": 1,
+  "register_id": "malbit-redistribution-v1",
+  "policy": {
+    "approval_authority": "legal",
+    "release_rule": "scripts/verify_redistribution_register.py --release must exit 0 before a signed release is published. In its default mode the verifier enforces completeness (nothing ships unregistered), license policy and obligation evidence; --release additionally refuses any component whose legal approval is still outstanding, whose artifact identity is still a placeholder, or whose shipped model bytes are not hash-pinned by sidecar/integrity.py.",
+    "out_of_scope": "cargo, npm and pypi dependencies are gated by scripts/generate_release_metadata.py::check_license_policy and inventoried in the release SBOM; this register covers ONLY components that are redistributed outside a package manager. Native libraries vendored inside a package-manager artifact (for example the ONNX Runtime shared library inside the sherpa-onnx wheel) are attributed through that package's SBOM entry, not here. Windows DLLs that ship as part of a registered runtime are covered by that runtime's complete pinned file closure (every file hashed, plus a tree digest) in packaging/windows/runtime-inputs.json, enforced by scripts/windows_runtime_staging.py::load_inventory.",
+    "unresolved_owner_action": "Every entry below is status 'pending_legal' with approved_by null. That is the OWNER half of SEC.010 and it is deliberately, visibly unsigned: no code in this repository can grant a redistribution approval. Legal sign-off means editing approval.status to 'approved' with a named approver, a date and a decision reference; until then --release blocks."
+  },
+  "components": [
+    {
+      "id": "3dspeaker-campplus",
+      "kind": "model",
+      "summary": "3D-Speaker CAM++ bilingual (zh/en) 192-dim speaker-embedding extractor used for cosine speaker identity during diarization.",
+      "platforms": [
+        "macos-arm64",
+        "windows-x86_64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": true,
+      "source_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2",
+        "version": "sherpa-onnx release speaker-recongition-models",
+        "path": "sidecar/models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx",
+        "pinned_by": "sidecar/integrity.py"
+      },
+      "license": {
+        "declared": "Apache-2.0",
+        "class": "permissive",
+        "evidence": "in_tree_license_file",
+        "evidence_path": "packaging/model-notices/common/3dspeaker-upstream-Apache-2.0.txt",
+        "evidence_url": "https://modelscope.cn/api/v1/models/iic/speech_campplus_sv_zh_en_16k-common_advanced/repo?Revision=6d377c98274c7d76fba299541fda623f837731ea&FilePath=README.md",
+        "verified_in_tree": true,
+        "open_questions": [
+          "The exact original model card declares Apache-2.0 and the converter publisher's immutable mirror matches the pinned ONNX digest. Historical conversion build and training-corpus license audit remain unestablished; see packaging/model-notices/common/3dspeaker-campplus-PROVENANCE.md. This evidence does not replace legal approval."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "apache-2-notice-retention",
+          "requirement": "Retain the full Apache-2.0 license and any applicable upstream NOTICE. Attribute iic/speech_campplus_sv_zh_en_16k-common_advanced and its sherpa-onnx ONNX conversion; do not describe converted weights as the unmodified original model.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/models/3dspeaker-LICENSE.txt"
+        },
+        {
+          "id": "shipped-bytes-are-the-approved-bytes",
+          "requirement": "The redistributed file must be byte-identical to the approved artifact; a modified model must not load.",
+          "enforced_by": "code",
+          "evidence_path": "sidecar/integrity.py"
+        },
+        {
+          "id": "notice-file-ships-in-the-bundle",
+          "requirement": "THIRD_PARTY_NOTICES.md must be present in the shipped resource tree.",
+          "enforced_by": "packaging",
+          "evidence_path": "scripts/build_release_bundle.sh"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "bundled-model-file:sidecar/models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx",
+        "known-model:3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx"
+      ],
+      "bundle_paths": [
+        "sidecar/models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx"
+      ],
+      "notes": "The exact registered ONNX is selected by shared model admission on both platforms. The fingerprinted full upstream Apache text is projected as sidecar/models/3dspeaker-LICENSE.txt; generated notices retain original-model and conversion attribution. Publisher/model-card/hash evidence and its historical-build/training limits are recorded in packaging/model-notices/common/3dspeaker-campplus-PROVENANCE.md. Approval remains pending."
+    },
+    {
+      "id": "ffmpeg",
+      "kind": "codec",
+      "summary": "FFmpeg command-line encoder used to produce the per-session audio.mp3 and to decode arbitrary audio for batch/eval paths.",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "linkage": "separate-process",
+      "integrity_pinned": false,
+      "source_url": "https://ffmpeg.org/",
+      "artifact": {
+        "identity_status": "unpinned_release_input",
+        "sha256": "REPLACE_WITH_CANONICAL_TREE_SHA256",
+        "version": "REPLACE_WITH_PINNED_VERSION",
+        "path": null,
+        "pinned_by": "packaging/windows/runtime-inputs.json"
+      },
+      "license": {
+        "declared": "LGPL-2.1-or-later",
+        "class": "weak-copyleft",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://ffmpeg.org/legal.html",
+        "verified_in_tree": false,
+        "open_questions": [
+          "The real Windows runtime-inputs.json, exact FFmpeg source archive, and legal approval remain owner-supplied release inputs; the checked-in template is intentionally non-releasable."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "lgpl-build-configuration",
+          "requirement": "The redistributed build must be configured without --enable-gpl and without --enable-nonfree, and the exact configure flags of the shipped binary must be recorded with the release.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/windows_runtime_staging.py"
+        },
+        {
+          "id": "separate-process-invocation",
+          "requirement": "FFmpeg must be invoked as a separate process only. No FFmpeg library may be linked into Malbit code, which is what keeps the LGPL obligation to a notice-and-source obligation rather than a relinking obligation.",
+          "enforced_by": "code",
+          "evidence_path": "sidecar/ffmpeg_util.py"
+        },
+        {
+          "id": "lgpl-notices-and-source-offer",
+          "requirement": "Ship the LGPL license text, the copyright notices and a written offer for the corresponding source of the exact build.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/generate_third_party_notices.py"
+        },
+        {
+          "id": "approved-metadata-before-staging",
+          "requirement": "The staged Windows tree must carry a non-placeholder version, source URL, source commit and license, plus a complete per-file hash closure.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/windows_runtime_staging.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "runtime-input:ffmpeg",
+        "windows-runtime:ffmpeg"
+      ],
+      "bundle_paths": [
+        "ffmpeg/*"
+      ],
+      "notes": "macOS does NOT redistribute FFmpeg today: scripts/build_release_bundle.sh stages no ffmpeg directory, and sidecar/ffmpeg_util.py resolves it from the user's system, degrading to WAV-only when it is absent. That is why 'platforms' lists Windows only. The release candidate gate scans the final bundle inventory; if a macOS build ever stages one, it fails until the platform scope and runtime evidence are explicitly approved. Windows staging verifies the binary's exact -buildconf output against the inventory, and generated notices require its flags, LGPL files, and corresponding-source evidence."
+    },
+    {
+      "id": "gtcrn-simple",
+      "kind": "model",
+      "summary": "GTCRN streaming speech-enhancement (denoiser) model, loaded only when MALBIT_ENHANCE=gtcrn is enabled for far-field capture.",
+      "platforms": [
+        "macos-arm64",
+        "windows-x86_64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": true,
+      "source_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "e77603ac0c23dac3227dd2d7135b3a585cbee2679048aecfa886657d3ae1b534",
+        "version": "sherpa-onnx release speech-enhancement-models",
+        "path": "sidecar/models/gtcrn_simple.onnx",
+        "pinned_by": "sidecar/integrity.py"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "in_tree_license_file",
+        "evidence_path": "packaging/model-notices/common/GTCRN-upstream-MIT.txt",
+        "evidence_url": "https://github.com/Xiaobin-Rong/gtcrn/blob/502ebfab64da7c4a9af78dcb9c6ceef1ebb01c73/LICENSE",
+        "verified_in_tree": true,
+        "open_questions": [
+          "The original repository includes GTCRN ONNX under its root MIT license. The exact converted artifact matches the converter publisher's immutable mirror; legal must assess repository-level coverage of the weights. No separate weight-specific grant, historical conversion reproduction or training-corpus rights audit is established. Sherpa's Apache-2.0 exporter code license does not replace upstream weight terms. See packaging/model-notices/common/GTCRN-simple-PROVENANCE.md; approval remains pending."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Retain the full upstream MIT copyright and permission notice. Attribute Rong Xiaobin's GTCRN model and sherpa-onnx's metadata transformation; do not describe the redistributed file as an unmodified original model.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/models/GTCRN-LICENSE.txt"
+        },
+        {
+          "id": "shipped-bytes-are-the-approved-bytes",
+          "requirement": "The redistributed file must be byte-identical to the approved artifact; a modified model must not load.",
+          "enforced_by": "code",
+          "evidence_path": "sidecar/integrity.py"
+        },
+        {
+          "id": "notice-file-ships-in-the-bundle",
+          "requirement": "THIRD_PARTY_NOTICES.md must be present in the shipped resource tree.",
+          "enforced_by": "packaging",
+          "evidence_path": "scripts/build_release_bundle.sh"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "bundled-model-file:sidecar/models/gtcrn_simple.onnx",
+        "known-model:gtcrn_simple.onnx"
+      ],
+      "bundle_paths": [
+        "sidecar/models/gtcrn_simple.onnx"
+      ],
+      "notes": "Redistribution obligations apply even when enhancement is disabled. The shared admitted-model projection retains the fingerprinted upstream MIT text as sidecar/models/GTCRN-LICENSE.txt on both platforms. Generated notices retain original-model and metadata-transformation attribution. Exact artifact identity and intended lineage are evidenced, not historical conversion reproducibility or training rights; legal approval remains pending."
+    },
+    {
+      "id": "ollama",
+      "kind": "runtime",
+      "summary": "Ollama inference server binary, bundled so the app never depends on or talks to a user-installed Ollama; it serves the translation model on loopback only.",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "linkage": "separate-process",
+      "integrity_pinned": false,
+      "source_url": "https://github.com/ollama/ollama",
+      "artifact": {
+        "identity_status": "unpinned_release_input",
+        "sha256": "REPLACE_WITH_CANONICAL_TREE_SHA256",
+        "version": "REPLACE_WITH_PINNED_VERSION",
+        "path": null,
+        "pinned_by": "packaging/windows/runtime-inputs.json"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://github.com/ollama/ollama/blob/main/LICENSE",
+        "verified_in_tree": false,
+        "open_questions": [
+          "Ollama vendors llama.cpp and ggml, which carry their own MIT notices; the shipped binary's full attribution set is not reproduced in this repository."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Reproduce the MIT copyright notice and permission notice for Ollama and for every project vendored into the shipped binary.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "approved-metadata-before-staging",
+          "requirement": "The staged Windows tree must carry a non-placeholder version, source URL, source commit and license, plus a complete per-file hash closure.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/windows_runtime_staging.py"
+        },
+        {
+          "id": "notice-file-ships-in-the-bundle",
+          "requirement": "THIRD_PARTY_NOTICES.md must be present in the shipped resource tree.",
+          "enforced_by": "packaging",
+          "evidence_path": "scripts/build_windows_bundle.ps1"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "runtime-input:ollama",
+        "windows-runtime:ollama"
+      ],
+      "bundle_paths": [
+        "ollama/ollama.exe"
+      ],
+      "notes": "The Windows Ollama directory still requires a pinned Windows runtime inventory. The macOS vendor directory is recorded separately."
+    },
+    {
+      "id": "ollama-macos",
+      "kind": "runtime",
+      "summary": "Ollama inference server binary, bundled so the app never depends on or talks to a user-installed Ollama; it serves the translation model on loopback only.",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "linkage": "separate-process",
+      "integrity_pinned": true,
+      "source_url": "https://github.com/ollama/ollama",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "a51be3e3fa80228e106b1118bbb5c5318893caba49a8a2f0d89c0041db6ab10c",
+        "version": "0.40.6",
+        "path": "ollama",
+        "pinned_by": "packaging/macos/runtime-inputs.template.json"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "in_tree_license_file",
+        "evidence_path": "packaging/macos/ollama-LICENSE.txt",
+        "evidence_url": "https://github.com/ollama/ollama/blob/2476d5ead197abe04629651028f83d48dc75d2b2/LICENSE",
+        "verified_in_tree": true,
+        "open_questions": [
+          "The pinned vendor directory retains the archive's vendor notices. Review their coverage of the shipped binary before approving redistribution."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Reproduce the MIT copyright notice and permission notice for Ollama and for every project vendored into the shipped binary.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "vendor-closure-before-staging",
+          "requirement": "Verify the pinned macOS Ollama directory and preserve its upstream signatures.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/macos_vendor_preservation.py"
+        },
+        {
+          "id": "notice-file-ships-in-the-bundle",
+          "requirement": "THIRD_PARTY_NOTICES.md must be present in the shipped resource tree.",
+          "enforced_by": "packaging",
+          "evidence_path": "scripts/build_release_bundle.sh"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "macos-stage:ollama"
+      ],
+      "bundle_paths": [
+        "ollama/**"
+      ],
+      "notes": "The macOS input is the complete vendor Ollama directory. Its input manifest pins every member and the vendor signatures are preserved during staging and application signing."
+    },
+    {
+      "id": "pyannote-segmentation-3-0",
+      "kind": "model",
+      "summary": "pyannote segmentation-3.0 converted to ONNX (float32); post-session speaker diarization segmentation.",
+      "platforms": [
+        "macos-arm64",
+        "windows-x86_64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": true,
+      "source_url": "https://huggingface.co/pyannote/segmentation-3.0",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079",
+        "version": "segmentation-3.0 (sherpa-onnx conversion)",
+        "path": "sidecar/models/sherpa-onnx-pyannote-segmentation-3-0/model.onnx",
+        "pinned_by": "sidecar/integrity.py"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "in_tree_license_file",
+        "evidence_path": "packaging/model-notices/common/pyannote-segmentation-3-0-LICENSE.txt",
+        "evidence_url": "https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/raw/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/LICENSE",
+        "verified_in_tree": true,
+        "open_questions": []
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Retain the MIT license text and the 'Copyright (c) 2022 CNRS' notice with the redistributed model.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/models/sherpa-onnx-pyannote-segmentation-3-0/LICENSE"
+        },
+        {
+          "id": "shipped-bytes-are-the-approved-bytes",
+          "requirement": "The redistributed file must be byte-identical to the approved artifact; a modified model must not load.",
+          "enforced_by": "code",
+          "evidence_path": "sidecar/integrity.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "bundled-model-file:sidecar/models/sherpa-onnx-pyannote-segmentation-3-0/model.onnx",
+        "known-model:sherpa-onnx-pyannote-segmentation-3-0/model.onnx"
+      ],
+      "bundle_paths": [
+        "sidecar/models/sherpa-onnx-pyannote-segmentation-3-0/model.onnx"
+      ],
+      "notes": "The only component whose license is verified by a license file that actually ships inside the bundle: the whole converted-model directory is copied, including LICENSE, README.md and the upstream conversion scripts. The MIT attribution obligation is therefore satisfied in-tree rather than by review."
+    },
+    {
+      "id": "pyannote-segmentation-3-0-int8",
+      "kind": "model",
+      "summary": "pyannote segmentation-3.0 converted to ONNX, int8-quantized variant. Ships alongside the float32 model in the same directory.",
+      "platforms": [
+        "macos-arm64",
+        "windows-x86_64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": true,
+      "source_url": "https://huggingface.co/pyannote/segmentation-3.0",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d",
+        "version": "segmentation-3.0 (sherpa-onnx conversion, int8)",
+        "path": "sidecar/models/sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx",
+        "pinned_by": "sidecar/integrity.py"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "in_tree_license_file",
+        "evidence_path": "packaging/model-notices/common/pyannote-segmentation-3-0-LICENSE.txt",
+        "evidence_url": "https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/raw/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/LICENSE",
+        "verified_in_tree": true,
+        "open_questions": []
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Retain the MIT license text and the 'Copyright (c) 2022 CNRS' notice with the redistributed model.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/models/sherpa-onnx-pyannote-segmentation-3-0/LICENSE"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "bundled-model-file:sidecar/models/sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx",
+        "known-model:sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx"
+      ],
+      "bundle_paths": [
+        "sidecar/models/sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx"
+      ],
+      "notes": "GAP FOUND BY THIS REGISTER, FIXED 2026-08-02: this file is redistributed by every macOS build (the sidecar directory is copied wholesale) but was not listed in sidecar/integrity.py::KNOWN_MODELS, so nothing verified its bytes at load or startup time. Added there (hash independently recomputed from the on-disk file, matched this register's value before pinning). integrity_pinned is now true. The file is not loaded by any current code path -- verify_known_models() still checks it at every sidecar startup because it iterates every KNOWN_MODELS entry present on disk, not only the ones something loads."
+    },
+    {
+      "id": "python-runtime",
+      "kind": "runtime",
+      "summary": "Relocatable CPython 3.12 runtime that executes the Python sidecar; the app never uses a system Python.",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "linkage": "separate-process",
+      "integrity_pinned": false,
+      "source_url": "https://www.python.org/downloads/windows/",
+      "artifact": {
+        "identity_status": "unpinned_release_input",
+        "sha256": "REPLACE_WITH_CANONICAL_TREE_SHA256",
+        "version": "REPLACE_WITH_CPYTHON_3_12_VERSION",
+        "path": null,
+        "pinned_by": "packaging/windows/runtime-inputs.json"
+      },
+      "license": {
+        "declared": "Python-2.0",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://docs.python.org/3/license.html",
+        "verified_in_tree": false,
+        "open_questions": [
+          "A CPython distribution also redistributes OpenSSL, libffi, zlib, bzip2, liblzma, SQLite under their own licenses. Those are inside the runtime's pinned file closure but are not individually attributed here; legal must decide whether the bundled CPython LICENSE file, which aggregates them, is sufficient."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "psf-license-and-copyright-retention",
+          "requirement": "Retain the PSF License Agreement and CPython copyright notice, and state any modification to the runtime.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "approved-metadata-before-staging",
+          "requirement": "The staged Windows tree must carry a non-placeholder version, source URL, source commit and license, plus a complete per-file hash closure covering every bundled DLL.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/windows_runtime_staging.py"
+        },
+        {
+          "id": "locked-runtime-package-set",
+          "requirement": "The Python packages installed into the runtime must match the platform lock file, so the SBOM's pypi license gate sees the set that actually ships.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/verify_python_runtime.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "runtime-input:python-runtime",
+        "windows-runtime:python-runtime"
+      ],
+      "bundle_paths": [
+        "runtime/python/**"
+      ],
+      "notes": "The Windows CPython distribution still requires a pinned Windows runtime inventory. The macOS python-build-standalone core is recorded separately."
+    },
+    {
+      "id": "python-runtime-macos",
+      "kind": "runtime",
+      "summary": "Relocatable CPython 3.12 runtime that executes the Python sidecar; the app never uses a system Python.",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "linkage": "separate-process",
+      "integrity_pinned": true,
+      "source_url": "https://github.com/astral-sh/python-build-standalone",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "039913caecf22fdfd3c204c18694ee5052d23e8b3d8e4812504d064e5eb0de07",
+        "version": "3.12.13",
+        "path": "runtime/python",
+        "pinned_by": "packaging/macos/runtime-inputs.template.json"
+      },
+      "license": {
+        "declared": "Python-2.0",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://docs.python.org/3/license.html",
+        "verified_in_tree": false,
+        "open_questions": [
+          "A CPython distribution also redistributes OpenSSL, libffi, zlib, bzip2, liblzma, SQLite and (on macOS) Tcl/Tk under their own licenses. Those are inside the runtime's pinned file closure but are not individually attributed here; legal must decide whether the bundled CPython LICENSE file, which aggregates them, is sufficient."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "psf-license-and-copyright-retention",
+          "requirement": "Retain the PSF License Agreement and CPython copyright notice, and state any modification to the runtime.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "core-closure-before-staging",
+          "requirement": "Verify the exact CPython core against the pin and attest the relocated bundle runtime.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/verify_macos_python_runtime.py"
+        },
+        {
+          "id": "locked-runtime-package-set",
+          "requirement": "The Python packages installed into the runtime must match the platform lock file, so the SBOM's pypi license gate sees the set that actually ships.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/verify_python_runtime.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "macos-stage:runtime"
+      ],
+      "bundle_paths": [
+        "runtime/python/**"
+      ],
+      "notes": "The macOS input is the pinned python-build-standalone CPython core. The build records a separate bundled runtime attestation. Installed Python wheels are governed by the macOS runtime lock and release SBOM."
+    },
+    {
+      "id": "qwen3-4b",
+      "kind": "model",
+      "summary": "Qwen3-4B translation model in Ollama layout; the lower-resource candidate profile, never selected until certified.",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": true,
+      "source_url": "https://huggingface.co/Qwen/Qwen3-4B",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "25ef746c5c273553abab7d9f98bb496eef99475f4d09fa15a845d7bfa0acd6b2",
+        "version": "ollama-manifest-359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+        "path": "ollama/qwen3-4b",
+        "pinned_by": "packaging/model-manifest.v2.template.json"
+      },
+      "license": {
+        "declared": "Apache-2.0",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://huggingface.co/Qwen/Qwen3-4B",
+        "verified_in_tree": false,
+        "open_questions": []
+      },
+      "obligations": [
+        {
+          "id": "apache-2-notice-retention",
+          "requirement": "Retain the Apache-2.0 LICENSE and NOTICE files with the redistributed weights and state that they were quantized.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "signed-model-manifest",
+          "requirement": "The model may only be delivered through the signed, hash-pinned model manifest; an unsigned or mismatched artifact must be refused.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/model_manager.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "macos-model-artifact:qwen3-4b-ollama"
+      ],
+      "bundle_paths": [
+        "ollama/qwen3-4b/**"
+      ],
+      "notes": "The retained macOS model archive and its declared transport parts, when present, match the pinned archive identity. The signed model manifest must match this redistribution row. Publication and redistribution approval remain pending."
+    },
+    {
+      "id": "qwen3-4b-windows",
+      "kind": "model",
+      "summary": "Qwen3-4B translation model in Ollama layout; the lower-resource candidate profile, never selected until certified.",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": false,
+      "source_url": "https://huggingface.co/Qwen/Qwen3-4B",
+      "artifact": {
+        "identity_status": "unpinned_release_input",
+        "sha256": "REPLACE_WITH_64_HEX_SHA256",
+        "version": "REPLACE_WITH_PINNED_VERSION",
+        "path": null,
+        "pinned_by": "packaging/model-manifest.windows-x86_64.v2.template.json"
+      },
+      "license": {
+        "declared": "Apache-2.0",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://huggingface.co/Qwen/Qwen3-4B",
+        "verified_in_tree": false,
+        "open_questions": []
+      },
+      "obligations": [
+        {
+          "id": "apache-2-notice-retention",
+          "requirement": "Retain the Apache-2.0 LICENSE and NOTICE files with the redistributed weights and state that they were quantized.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "signed-model-manifest",
+          "requirement": "The model may only be delivered through the signed, hash-pinned model manifest; an unsigned or mismatched artifact must be refused.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/model_manager.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "model-artifact:qwen3-4b-ollama"
+      ],
+      "bundle_paths": [
+        "ollama/qwen3-4b/**"
+      ],
+      "notes": "The Windows input needs a separate archive pin before release."
+    },
+    {
+      "id": "qwen3-8b",
+      "kind": "model",
+      "summary": "Qwen3-8B translation model in Ollama layout; the default authoritative translation profile.",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": true,
+      "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "27471f8abc983a522c670a05474bb0504e12a7173b7aaac017592f75530b1b6e",
+        "version": "ollama-manifest-500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+        "path": "ollama/qwen3-8b",
+        "pinned_by": "packaging/model-manifest.v2.template.json"
+      },
+      "license": {
+        "declared": "Apache-2.0",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://huggingface.co/Qwen/Qwen3-8B",
+        "verified_in_tree": false,
+        "open_questions": []
+      },
+      "obligations": [
+        {
+          "id": "apache-2-notice-retention",
+          "requirement": "Retain the Apache-2.0 LICENSE and NOTICE files with the redistributed weights and state that they were quantized.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "signed-model-manifest",
+          "requirement": "The model may only be delivered through the signed, hash-pinned model manifest; an unsigned or mismatched artifact must be refused.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/model_manager.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "macos-model-artifact:qwen3-8b-ollama"
+      ],
+      "bundle_paths": [
+        "ollama/qwen3-8b/**"
+      ],
+      "notes": "The retained macOS model archive and its declared transport parts, when present, match the pinned archive identity. The signed model manifest must match this redistribution row. Publication and redistribution approval remain pending."
+    },
+    {
+      "id": "qwen3-8b-windows",
+      "kind": "model",
+      "summary": "Qwen3-8B translation model in Ollama layout; the default authoritative translation profile.",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": false,
+      "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+      "artifact": {
+        "identity_status": "unpinned_release_input",
+        "sha256": "REPLACE_WITH_64_HEX_SHA256",
+        "version": "REPLACE_WITH_PINNED_VERSION",
+        "path": null,
+        "pinned_by": "packaging/model-manifest.windows-x86_64.v2.template.json"
+      },
+      "license": {
+        "declared": "Apache-2.0",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://huggingface.co/Qwen/Qwen3-8B",
+        "verified_in_tree": false,
+        "open_questions": []
+      },
+      "obligations": [
+        {
+          "id": "apache-2-notice-retention",
+          "requirement": "Retain the Apache-2.0 LICENSE and NOTICE files with the redistributed weights and state that they were quantized.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "signed-model-manifest",
+          "requirement": "The model may only be delivered through the signed, hash-pinned model manifest; an unsigned or mismatched artifact must be refused.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/model_manager.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "model-artifact:qwen3-8b-ollama"
+      ],
+      "bundle_paths": [
+        "ollama/qwen3-8b/**"
+      ],
+      "notes": "The Windows input needs a separate archive pin before release."
+    },
+    {
+      "id": "silero-vad",
+      "kind": "model",
+      "summary": "Silero VAD speech gate used when MALBIT_VAD=silero, to accept quiet speech and reject silence.",
+      "platforms": [
+        "macos-arm64",
+        "windows-x86_64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": true,
+      "source_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+        "version": "sherpa-onnx release asr-models",
+        "path": "sidecar/models/silero_vad.onnx",
+        "pinned_by": "sidecar/integrity.py"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "in_tree_license_file",
+        "evidence_path": "packaging/model-notices/common/silero-vad-v4-LICENSE.txt",
+        "evidence_url": "https://raw.githubusercontent.com/snakers4/silero-vad/915dd3d639b8333a52e001af095f87c5b7f1e0ac/LICENSE",
+        "verified_in_tree": true,
+        "open_questions": [
+          "Exact pinned bytes match publisher asset 271935959 and its v4 16 kHz export attribution. The version-specific upstream commit declares MIT; its moved unsigned v4.0 tag and stale CC BY-NC badge alt text are recorded, not generalized to other versions. Historical export build and training-corpus audit remain unestablished; see packaging/model-notices/common/silero-vad-v4-PROVENANCE.md. Legal approval remains pending."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Retain the full version-specific MIT copyright and permission notice; attribute the sherpa-onnx export retaining only the Silero VAD v4 16 kHz branch, not an unmodified original dual-rate model.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/models/silero-vad-v4-LICENSE.txt"
+        },
+        {
+          "id": "shipped-bytes-are-the-approved-bytes",
+          "requirement": "The redistributed file must be byte-identical to the approved artifact; a modified model must not load.",
+          "enforced_by": "code",
+          "evidence_path": "sidecar/integrity.py"
+        },
+        {
+          "id": "notice-file-ships-in-the-bundle",
+          "requirement": "THIRD_PARTY_NOTICES.md must be present in the shipped resource tree.",
+          "enforced_by": "packaging",
+          "evidence_path": "scripts/build_release_bundle.sh"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "bundled-model-file:sidecar/models/silero_vad.onnx",
+        "known-model:silero_vad.onnx"
+      ],
+      "bundle_paths": [
+        "sidecar/models/silero_vad.onnx"
+      ],
+      "notes": "The shared admitted-model projection retains fingerprinted version-specific MIT text at sidecar/models/silero-vad-v4-LICENSE.txt. Generated notices retain the exact asset/hash, v4 16 kHz conversion attribution and historical limits. Publisher evidence is retained in packaging/model-notices/common/silero-vad-v4-PUBLISHER-EVIDENCE.json; approval remains pending."
+    },
+    {
+      "id": "whisper-large-v3-turbo",
+      "kind": "model",
+      "summary": "Whisper large-v3-turbo speech-recognition weights in the macOS MLX conversion.",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": true,
+      "source_url": "https://github.com/openai/whisper",
+      "artifact": {
+        "identity_status": "pinned_sha256",
+        "sha256": "4361be6c1fa3b591f8d00d24a08bd75240fe890a20f9f83c785d891baa6bdf2e",
+        "version": "mlx-community-a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb",
+        "path": "whisper/large-v3-turbo",
+        "pinned_by": "packaging/model-manifest.v2.template.json"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://github.com/openai/whisper/blob/main/LICENSE",
+        "verified_in_tree": false,
+        "open_questions": [
+          "Two different conversions ship under one id (mlx-community on macOS, ggml on Windows). Each conversion is a separate redistributed artifact with its own hash and its own converter attribution; the manifests declare MIT for both."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Reproduce the MIT copyright notice and permission notice for Whisper, and attribute the conversion used on each platform.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "signed-model-manifest",
+          "requirement": "The model may only be delivered through the signed, hash-pinned model manifest; an unsigned or mismatched artifact must be refused.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/model_manager.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "macos-model-artifact:whisper-large-v3-turbo"
+      ],
+      "bundle_paths": [
+        "whisper/large-v3-turbo/**"
+      ],
+      "notes": "The retained macOS model archive and its declared transport parts, when present, match the pinned archive identity. The signed model manifest must match this redistribution row. Publication and redistribution approval remain pending."
+    },
+    {
+      "id": "whisper-large-v3-turbo-windows",
+      "kind": "model",
+      "summary": "Whisper large-v3-turbo speech-recognition weights in the Windows ggml conversion.",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "linkage": "model-weights",
+      "integrity_pinned": false,
+      "source_url": "https://github.com/openai/whisper",
+      "artifact": {
+        "identity_status": "unpinned_release_input",
+        "sha256": "REPLACE_WITH_64_HEX_SHA256",
+        "version": "REPLACE_WITH_PINNED_VERSION",
+        "path": null,
+        "pinned_by": "packaging/model-manifest.windows-x86_64.v2.template.json"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://github.com/openai/whisper/blob/main/LICENSE",
+        "verified_in_tree": false,
+        "open_questions": [
+          "Two different conversions ship under one id (mlx-community on macOS, ggml on Windows). Each conversion is a separate redistributed artifact with its own hash and its own converter attribution; the manifests declare MIT for both."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Reproduce the MIT copyright notice and permission notice for Whisper, and attribute the conversion used on each platform.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "signed-model-manifest",
+          "requirement": "The model may only be delivered through the signed, hash-pinned model manifest; an unsigned or mismatched artifact must be refused.",
+          "enforced_by": "packaging",
+          "evidence_path": "sidecar/model_manager.py"
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "model-artifact:whisper-large-v3-turbo"
+      ],
+      "bundle_paths": [
+        "whisper/large-v3-turbo/**"
+      ],
+      "notes": "The Windows input needs a separate archive pin before release."
+    },
+    {
+      "id": "whisper-runtime",
+      "kind": "runtime",
+      "summary": "whisper.cpp server executable (CUDA and auto builds) used as the Windows speech-recognition engine.",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "linkage": "separate-process",
+      "integrity_pinned": false,
+      "source_url": "https://github.com/ggml-org/whisper.cpp",
+      "artifact": {
+        "identity_status": "unpinned_release_input",
+        "sha256": "REPLACE_WITH_CANONICAL_TREE_SHA256",
+        "version": "REPLACE_WITH_WHISPER_CPP_VERSION",
+        "path": null,
+        "pinned_by": "packaging/windows/runtime-inputs.json"
+      },
+      "license": {
+        "declared": "MIT",
+        "class": "permissive",
+        "evidence": "upstream_project",
+        "evidence_path": null,
+        "evidence_url": "https://github.com/ggml-org/whisper.cpp/blob/master/LICENSE",
+        "verified_in_tree": false,
+        "open_questions": [
+          "A CUDA-accelerated build links NVIDIA runtime libraries whose redistribution is governed by the CUDA Toolkit EULA rather than by an OSI license. Whether any NVIDIA DLL ends up inside the staged whisper directory is decided by the build that produces packaging/windows/runtime-inputs.json, which does not exist yet."
+        ]
+      },
+      "obligations": [
+        {
+          "id": "mit-attribution",
+          "requirement": "Reproduce the MIT copyright notice and permission notice for whisper.cpp and ggml.",
+          "enforced_by": "review",
+          "evidence_path": null
+        },
+        {
+          "id": "approved-metadata-before-staging",
+          "requirement": "The staged Windows tree must carry a non-placeholder version, source URL, source commit and license, plus a complete per-file hash closure covering both required entrypoints and every accompanying DLL.",
+          "enforced_by": "gate",
+          "evidence_path": "scripts/windows_runtime_staging.py"
+        },
+        {
+          "id": "acceleration-build-flags-recorded",
+          "requirement": "The acceleration build flags of the shipped whisper.cpp binaries must be recorded with the release, so a redistributed NVIDIA-linked build is visible to review.",
+          "enforced_by": "review",
+          "evidence_path": null
+        }
+      ],
+      "approval": {
+        "required": true,
+        "status": "pending_legal",
+        "approved_by": null,
+        "approved_at": null,
+        "reference": null
+      },
+      "discovery_keys": [
+        "runtime-input:whisper-runtime",
+        "windows-runtime:whisper-runtime"
+      ],
+      "bundle_paths": [
+        "whisper/*.dll",
+        "whisper/*.exe"
+      ],
+      "notes": "macOS uses mlx-whisper (a pypi dependency covered by the SBOM gate) and stages no whisper runtime, which is why this entry is Windows-only."
+    }
+  ]
+}

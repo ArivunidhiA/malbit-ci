@@ -1,0 +1,179 @@
+{
+  "registryVersion": 1,
+  "protocol": "malbit.sidecar.websocket",
+  "unknownCodePolicy": "reject",
+  "codes": {
+    "authoritative_audio_incomplete": {
+      "defaultError": "Authoritative audio is incomplete",
+      "recoverable": false
+    },
+    "capture_hello_invalid_session_id": {
+      "defaultError": "Capture connection has an invalid session ID",
+      "recoverable": true
+    },
+    "capture_protocol_invalid_transition": {
+      "defaultError": "Capture protocol messages arrived out of order",
+      "recoverable": false
+    },
+    "capture_recovery_required": {
+      "defaultError": "Audio capture needs exact recovery; some audio may be missing",
+      "recoverable": true
+    },
+    "change_review_rejected": {
+      "defaultError": "Change review could not be completed",
+      "recoverable": true
+    },
+    "chat_rejected": {
+      "defaultError": "The question could not be answered",
+      "recoverable": true
+    },
+    "claims_rejected": {
+      "defaultError": "Claims could not be prepared",
+      "recoverable": true
+    },
+    "correction_rejected": {
+      "defaultError": "Correction could not be saved",
+      "recoverable": true
+    },
+    "export_refused": {
+      "defaultError": "That destination was refused by the export policy",
+      "recoverable": true
+    },
+    "final_result_persistence_failed": {
+      "defaultError": "Final speech result could not be saved",
+      "recoverable": true
+    },
+    "glossary_reload_failed": {
+      "defaultError": "Glossary could not be reloaded — the previous one is still in use",
+      "recoverable": true
+    },
+    "glossary_term_rejected": {
+      "defaultError": "Term could not be added to the glossary",
+      "recoverable": true
+    },
+    "dictionary_term_rejected": {
+      "defaultError": "Correction could not be remembered",
+      "recoverable": true
+    },
+    "confirm_candidate_term_rejected": {
+      "defaultError": "Term candidate could not be confirmed",
+      "recoverable": true
+    },
+    "term_candidates_unavailable": {
+      "defaultError": "Term suggestions could not be loaded",
+      "recoverable": true
+    },
+    "invalid_asr_context": {
+      "defaultError": "Meeting speech context was invalid",
+      "recoverable": true
+    },
+    "invalid_meeting_type": {
+      "defaultError": "Unsupported meeting type.",
+      "recoverable": true
+    },
+    "invalid_session_id": {
+      "defaultError": "The requested session ID is invalid",
+      "recoverable": true
+    },
+    "ledger_rejected": {
+      "defaultError": "Decision could not be recorded",
+      "recoverable": true
+    },
+    "knowledge_rejected": {
+      "defaultError": "The local knowledge request could not be completed",
+      "recoverable": true
+    },
+    "managed_policy_recording_blocked": {
+      "defaultError": "Recording is blocked by managed policy",
+      "recoverable": false
+    },
+    "minutes_request_status_rejected": {
+      "defaultError": "Minutes request status is unavailable.",
+      "recoverable": true
+    },
+    "note_rejected": {
+      "defaultError": "Note could not be saved",
+      "recoverable": true
+    },
+    "open_items_rejected": {
+      "defaultError": "Open items could not be exported",
+      "recoverable": true
+    },
+    "post_job_retry_rejected": {
+      "defaultError": "That job could not be retried",
+      "recoverable": true
+    },
+    "protocol_audio_eos_invalid_dropped_chunks": {
+      "defaultError": "Audio end-of-stream has an invalid dropped-chunk count",
+      "recoverable": true
+    },
+    "protocol_audio_eos_invalid_final_sample_count": {
+      "defaultError": "Audio end-of-stream has an invalid final sample count",
+      "recoverable": true
+    },
+    "protocol_audio_eos_rejected": {
+      "defaultError": "Stale or invalid audio end-of-stream was rejected",
+      "recoverable": true
+    },
+    "purge_failed": {
+      "defaultError": "Could not finish deleting this meeting; some files may remain",
+      "recoverable": true
+    },
+    "purge_refused": {
+      "defaultError": "This meeting cannot be deleted right now — stop recording first",
+      "recoverable": true
+    },
+    "storage_compaction_failed": {
+      "defaultError": "Could not finish reclaiming space; verified recordings were preserved",
+      "recoverable": true
+    },
+    "storage_compaction_refused": {
+      "defaultError": "Reclaimable space changed or is unavailable; review it again",
+      "recoverable": true
+    },
+    "search_rejected": {
+      "defaultError": "Search could not be completed",
+      "recoverable": true
+    },
+    "speaker_rename_rejected": {
+      "defaultError": "Speaker name could not be saved",
+      "recoverable": true
+    },
+    "session_audio_seal_failed": {
+      "defaultError": "Session audio could not be sealed",
+      "recoverable": false
+    },
+    "speech_decode_repeated_failure": {
+      "defaultError": "Speech engine is struggling — check the debug log",
+      "recoverable": true
+    },
+    "speech_model_load_failed": {
+      "defaultError": "Speech model failed to load — check the sidecar logs and restart the app.",
+      "recoverable": true
+    },
+    "speech_language_unsupported": {
+      "defaultError": "Skipped a caption. Recording continues.",
+      "recoverable": true
+    },
+    "speech_language_uncertain": {
+      "defaultError": "Caption uncertain. Recording continues.",
+      "recoverable": true
+    },
+    "stale_stop_rejected": {
+      "defaultError": "Stale stop request was rejected",
+      "recoverable": true
+    },
+    "stop_teardown_failed": {
+      "defaultError": "Session was sealed but could not be fully retired",
+      "recoverable": false
+    },
+    "translation_backend_unavailable": {
+      "defaultError": "Translation model is unavailable",
+      "recoverable": true
+    },
+    "verify_sample_rejected": {
+      "defaultError": "The lines to verify could not be prepared",
+      "recoverable": true
+    }
+  }
+}

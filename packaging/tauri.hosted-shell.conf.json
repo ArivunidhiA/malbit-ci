@@ -1,0 +1,10 @@
+{
+  "bundle": {
+    "useLocalToolsDir": true,
+    "createUpdaterArtifacts": false,
+    "resources": {
+      "resources/": null,
+      "resources/README.txt": "README.txt"
+    }
+  }
+}

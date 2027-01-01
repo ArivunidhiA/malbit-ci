@@ -1,0 +1,22 @@
+{
+  "app": {
+    "macOSPrivateApi": true
+  },
+  "bundle": {
+    "targets": ["app", "dmg"],
+    "externalBin": [
+      "bundle-helpers/malbit-sidecar-launcher",
+      "bundle-helpers/system-audio-capture",
+      "bundle-helpers/mic-capture",
+      "bundle-helpers/resource-monitor",
+      "bundle-helpers/meeting-activity",
+      "bundle-helpers/screen-names",
+      "bundle-helpers/speech-draft"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "26.0",
+      "entitlements": "entitlements.plist",
+      "hardenedRuntime": true
+    }
+  }
+}

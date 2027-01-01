@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Malbit uses the microphone to transcribe and translate speech locally on your device. Audio never leaves your machine.</string>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>Malbit uses Screen Recording access to capture system audio from online meetings for local transcription and translation. If you enable the optional "speaker names" feature, this same access also briefly reads on-screen participant names via OCR to label speakers; those screen frames are processed in memory only and are never saved to disk. Nothing captured this way ever leaves your machine.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Malbit captures system audio locally (via ScreenCaptureKit) to transcribe and translate online meetings. Audio never leaves your machine.</string>
+</dict>
+</plist>

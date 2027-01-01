@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MalbitConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "data_dir": { "type": ["string", "null"], "minLength": 1, "default": null },
+    "source_lang": { "type": "string", "enum": ["auto", "ko", "en"], "default": "auto" },
+    "target_lang": { "type": "string", "enum": ["ko", "en"], "default": "en" },
+    "compute_backend": { "type": "string", "enum": ["auto", "mlx-whisper", "whisper.cpp"], "default": "auto" },
+    "asr_model": { "type": ["string", "null"], "minLength": 1, "default": null },
+    "llm_model": { "type": "string", "minLength": 1, "default": "qwen3:8b" },
+    "llm_backend": { "type": "string", "enum": ["ollama", "ct2"], "default": "ollama" },
+    "vad_sensitivity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+    "aec_enabled": { "type": "boolean", "default": true },
+    "diarization_enabled": { "type": "boolean", "default": true },
+    "include_my_voice": { "type": "boolean", "default": true },
+    "hud_opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.9 },
+    "auto_detect_meetings": { "type": "boolean", "default": false },
+    "glossary_path": { "type": ["string", "null"], "minLength": 1, "default": null },
+    "debug_telemetry": { "type": "boolean", "default": false },
+    "hardware_profile": {
+      "type": "string",
+      "enum": ["auto", "apple_18gb", "apple_32gb_plus", "win_6gb_vram", "win_gpu_12gb", "cpu_fallback"],
+      "default": "auto"
+    }
+  }
+}

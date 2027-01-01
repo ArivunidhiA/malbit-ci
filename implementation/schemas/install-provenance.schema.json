@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://malbit.local/schemas/install-provenance-v1.json",
+  "title": "Malbit local install provenance v1",
+  "description": "Privacy-preserving identity for the exact source state installed by scripts/install.sh. The inventory paths and contents are intentionally absent; only its aggregate SHA-256 and bounded counts are retained. Production-only binding fields are conditionally required; scripts/candidate_evidence.py additionally enforces exact mutually exclusive production and dev-checkout field inventories.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "install_mode",
+    "immutable_runtime",
+    "source_commit",
+    "source_fingerprint_schema",
+    "source_fingerprint_sha256",
+    "source_fingerprint_file_count",
+    "source_fingerprint_byte_count",
+    "installed_by",
+    "note"
+  ],
+  "if": {
+    "properties": {"install_mode": {"const": "production"}},
+    "required": ["install_mode"]
+  },
+  "then": {
+    "required": [
+      "install_receipt_schema",
+      "app_tree_inventory_schema_version",
+      "app_tree_inventory_sha256",
+      "app_tree_artifact_count",
+      "app_tree_total_bytes",
+      "headless_build_identity_sha256",
+      "signer_identity",
+      "signer_designated_requirement",
+      "signer_team_identifier"
+    ]
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "install_mode": {"enum": ["production", "dev-checkout"]},
+    "immutable_runtime": {"type": "boolean"},
+    "source_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "source_fingerprint_schema": {"const": "malbit-source-fingerprint-v1"},
+    "source_fingerprint_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source_fingerprint_file_count": {"type": "integer", "minimum": 1, "maximum": 100000},
+    "source_fingerprint_byte_count": {"type": "integer", "minimum": 1, "maximum": 536870912},
+    "install_receipt_schema": {"const": "malbit-macos-production-install-receipt-v1"},
+    "app_tree_inventory_schema_version": {"const": 3},
+    "app_tree_inventory_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "app_tree_artifact_count": {"type": "integer", "minimum": 1, "maximum": 1000000},
+    "app_tree_total_bytes": {"type": "integer", "minimum": 1},
+    "headless_build_identity_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "signer_identity": {"type": "string", "minLength": 1, "pattern": "^[^\\u0000-\\u001f\\u007f].*[^\\u0000-\\u001f\\u007f]$|^[^\\u0000-\\u001f\\u007f]$"},
+    "signer_designated_requirement": {"type": "string", "minLength": 12, "pattern": "^identifier [^\\u0000-\\u001f\\u007f]+$"},
+    "signer_team_identifier": {"type": "string", "pattern": "^(?:[A-Z0-9]{10}|not set)$"},
+    "sidecar_dir": {"type": "string", "minLength": 1},
+    "native_helpers": {"const": "bundled-per-install"},
+    "installed_by": {"enum": ["scripts/install.sh", "scripts/install.sh --production"]},
+    "note": {"type": "string", "minLength": 1}
+  }
+}

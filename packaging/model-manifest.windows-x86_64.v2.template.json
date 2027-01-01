@@ -1,0 +1,114 @@
+{
+  "schema_version": 2,
+  "release_identity": {
+    "candidate_id": "REPLACE_WITH_CANDIDATE_ID",
+    "source_git_commit": "REPLACE_WITH_40_HEX_GIT_COMMIT",
+    "app_version": "0.1.0",
+    "release_tag": "v0.1.0",
+    "release_sequence": 0
+  },
+  "release": "models-windows-x86_64-v2",
+  "artifacts": [
+    {
+      "id": "whisper-large-v3-turbo",
+      "kind": "asr-model",
+      "version": "large-v3-turbo-ggml-pinned",
+      "platform": "windows-x86_64",
+      "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_URL",
+      "bytes": 0,
+      "sha256": "REPLACE_WITH_64_HEX_SHA256",
+      "license": "MIT",
+      "format": "file",
+      "destination": "whisper/large-v3-turbo/ggml-large-v3-turbo.bin",
+      "runtime_name": "whisper-large-v3-turbo",
+      "minimum_app_version": "0.1.0"
+    },
+    {
+      "id": "qwen3-8b-ollama",
+      "kind": "translation-model",
+      "version": "qwen3-8b-pinned",
+      "platform": "windows-x86_64",
+      "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_URL",
+      "bytes": 0,
+      "sha256": "REPLACE_WITH_64_HEX_SHA256",
+      "license": "Apache-2.0",
+      "format": "zip",
+      "destination": "ollama/qwen3-8b",
+      "extracted_bytes": 0,
+      "content_manifest_sha256": "REPLACE_WITH_64_HEX_CANONICAL_CONTENT_DIGEST",
+      "runtime_name": "qwen3:8b",
+      "minimum_app_version": "0.1.0"
+    },
+    {
+      "id": "qwen3-4b-ollama",
+      "kind": "translation-model",
+      "version": "qwen3-4b-pinned",
+      "platform": "windows-x86_64",
+      "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_URL",
+      "bytes": 0,
+      "sha256": "REPLACE_WITH_64_HEX_SHA256",
+      "license": "Apache-2.0",
+      "format": "zip",
+      "destination": "ollama/qwen3-4b",
+      "extracted_bytes": 0,
+      "content_manifest_sha256": "REPLACE_WITH_64_HEX_CANONICAL_CONTENT_DIGEST",
+      "runtime_name": "qwen3:4b-instruct",
+      "minimum_app_version": "0.1.0"
+    },
+    {
+      "id": "whisper-server-windows-cuda-x64",
+      "kind": "runtime-helper",
+      "version": "REPLACE_WITH_PINNED_WHISPER_CPP_VERSION",
+      "platform": "windows-x86_64",
+      "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_URL",
+      "bytes": 0,
+      "sha256": "REPLACE_WITH_64_HEX_SHA256",
+      "license": "MIT",
+      "format": "file",
+      "destination": "whisper/runtime/whisper-server-windows-cuda-x64.exe",
+      "runtime_name": "whisper-server-windows-cuda-x64",
+      "minimum_app_version": "0.1.0"
+    },
+    {
+      "id": "whisper-server-windows-auto-x64",
+      "kind": "runtime-helper",
+      "version": "REPLACE_WITH_PINNED_WHISPER_CPP_VERSION",
+      "platform": "windows-x86_64",
+      "url": "REPLACE_WITH_SIGNED_RELEASE_ASSET_URL",
+      "bytes": 0,
+      "sha256": "REPLACE_WITH_64_HEX_SHA256",
+      "license": "MIT",
+      "format": "file",
+      "destination": "whisper/runtime/whisper-server-windows-auto-x64.exe",
+      "runtime_name": "whisper-server-windows-auto-x64",
+      "minimum_app_version": "0.1.0"
+    }
+  ],
+  "smoke_tests": [
+    {
+      "path": "whisper/large-v3-turbo/ggml-large-v3-turbo.bin",
+      "minimum_bytes": 100000000,
+      "magic_hex": "67676d6c"
+    },
+    {
+      "path": "ollama/qwen3-8b/manifests/registry.ollama.ai/library/qwen3/8b",
+      "minimum_bytes": 1,
+      "magic_hex": "7b"
+    },
+    {
+      "path": "ollama/qwen3-4b/manifests/registry.ollama.ai/library/qwen3/4b",
+      "minimum_bytes": 1,
+      "magic_hex": "7b"
+    },
+    {
+      "path": "whisper/runtime/whisper-server-windows-cuda-x64.exe",
+      "minimum_bytes": 1,
+      "magic_hex": "4d5a"
+    },
+    {
+      "path": "whisper/runtime/whisper-server-windows-auto-x64.exe",
+      "minimum_bytes": 1,
+      "magic_hex": "4d5a"
+    }
+  ]
+}

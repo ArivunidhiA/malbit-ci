@@ -1,0 +1,9 @@
+# Optional "Fast" translation engine (OPUS-MT / Marian).
+# Local Helsinki-NLP opus-mt-en-ko / opus-mt-ko-en models, ~150-200ms/sentence.
+# Only needed if you set translation engine = "fast" in the HUD.
+# Models download once from HuggingFace, then run fully offline.
+
+transformers==4.46.3
+sentencepiece==0.2.0
+sacremoses==0.1.1
+torch==2.12.1

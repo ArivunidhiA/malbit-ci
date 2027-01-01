@@ -1,0 +1,32 @@
+# Pins the Rust toolchain for the macOS Tauri build (SEC.001).
+#
+# Before this file existed, nothing in the repo pinned a build-toolchain
+# version: .github/workflows/ci.yml and windows-ci.yml both install
+# `dtolnay/rust-toolchain@stable` (a floating channel), Cargo.toml has no
+# `rust-version`, and scripts/release_macos.sh only *records* `rustc
+# --version` into BUILD_TOOLCHAIN after the fact -- evidence of what was
+# used, not a control over what gets used. That means two release builds
+# a few weeks apart could legitimately compile with different rustc
+# versions with nothing in the tree to notice or refuse.
+#
+# The version below is the toolchain actually observed in use for this
+# repository: it is what `dtolnay/rust-toolchain@stable` currently resolves
+# to and what this checkout's own `rustup` reports as its active stable
+# toolchain (`rustc --version` => "rustc 1.88.0 (6b00bc388 2025-06-23)").
+# It is a real, observed value, not a guessed one. `rustup`/`cargo`
+# auto-detect this file for any invocation rooted at or below this
+# directory (including `cargo test`, `cargo check --target
+# x86_64-pc-windows-msvc`, and the `rustc` call in
+# scripts/build_release_bundle.sh that compiles
+# packaging/malbit-sidecar-launcher.rs) and will fetch/select exactly this
+# version rather than silently floating with whatever "stable" means that
+# day.
+#
+# Bumping this is a deliberate, reviewed decision, not drift: change the
+# channel here, re-run the full suite, and let scripts/release_macos.sh's
+# BUILD_TOOLCHAIN capture confirm the recorded version now matches this pin.
+[toolchain]
+channel = "1.88.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-pc-windows-msvc"]

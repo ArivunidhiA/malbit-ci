@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "queues": [
+    {
+      "id": "apple_draft_audio",
+      "authoritative": false,
+      "capacity": "one_second_s16le_mono",
+      "overflow": "drop_oldest",
+      "durability": "disposable",
+      "metric": "draft_dropped_ms",
+      "source": {"path": "sidecar/draft_asr.py", "anchors": ["MAX_QUEUED_PCM_BYTES = SAMPLE_RATE * 2", "\"dropped_ms\""]}
+    },
+    {
+      "id": "authoritative_audio_processing",
+      "authoritative": true,
+      "capacity": "ten_seconds_of_forty_ms_capture_frames",
+      "overflow": "refuse_newest_frame_and_persist_transcript_incomplete_fault",
+      "durability": "canonical_pcm_precedes_processing",
+      "metric": "audio_dropped_ms",
+      "source": {"path": "sidecar/main.py", "anchors": ["AUDIO_QUEUE_SECONDS = _env_float(\"MALBIT_AUDIO_QUEUE_SECONDS\", 10.0)", "mark_processing_fault"]}
+    },
+    {
+      "id": "authoritative_final_mt",
+      "authoritative": true,
+      "capacity": "sixteen_hot_ids",
+      "overflow": "spill_to_disk_fifo",
+      "durability": "journal_and_fsync_before_admission",
+      "metric": "deferred_job_count",
+      "source": {"path": "sidecar/main.py", "anchors": ["MT_FINAL_QUEUE_MAX = max(1, _env_int(\"MALBIT_MT_FINAL_QUEUE_MAX\", 16))", "stage_authoritative_mt"]}
+    },
+    {
+      "id": "preview_and_revision",
+      "authoritative": false,
+      "capacity": "one_latest_each",
+      "overflow": "latest_wins",
+      "durability": "disposable",
+      "metric": "none",
+      "source": {"path": "sidecar/main.py", "anchors": ["self._mt_preview = None", "self._mt_revision = None"]}
+    }
+  ]
+}

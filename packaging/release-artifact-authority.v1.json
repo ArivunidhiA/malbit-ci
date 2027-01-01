@@ -1,0 +1,11 @@
+{
+  "app_version": "0.1.0",
+  "candidate_id": "malbit-0.1.0-rc20261028-1",
+  "model_releases": {
+    "macos-arm64": "models-macos-arm64-v2",
+    "windows-x86_64": "models-windows-x86_64-v2"
+  },
+  "release_sequence": 1,
+  "release_tag": "v0.1.0",
+  "schema_version": 1
+}

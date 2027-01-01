@@ -1,0 +1,5 @@
+-r requirements-common.txt
+# Lock regeneration needs MACOSX_DEPLOYMENT_TARGET=14.0 because current MLX
+# wheels no longer publish the resolver's default macOS 13 compatibility tag.
+mlx-whisper==0.4.3+malbit.lazytime.1
+mlx==0.31.2

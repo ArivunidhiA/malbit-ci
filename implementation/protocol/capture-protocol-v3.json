@@ -1,0 +1,348 @@
+{
+  "schema_version": 1,
+  "protocol_version": 3,
+  "state": "implemented",
+  "transport": {
+    "scheme": "ws",
+    "host": "127.0.0.1",
+    "authentication": "single-use inherited environment token",
+    "origin": "tauri://localhost"
+  },
+  "hello": {
+    "required_fields": [
+      "type",
+      "source",
+      "proto",
+      "clock",
+      "pcm",
+      "sample_rate",
+      "channels",
+      "session_id",
+      "stream_epoch",
+      "capabilities"
+    ],
+    "source_values": ["mic", "system"],
+    "clock": "wasapi-qpc-100ns",
+    "clock_semantics": "system-wide monotonic 100ns ticks continuous across sleep",
+    "pcm": "s16le",
+    "sample_rate": 16000,
+    "channels": 1
+  },
+  "binary_frame": {
+    "capture_time_semantics": "same-boot monotonic 100ns ticks; advances across system sleep so gaps remain observable",
+    "byte_order": "little",
+    "header_bytes": 80,
+    "layout": [
+      ["magic", "bytes", 4],
+      ["version", "u8", 1],
+      ["source_id", "u8", 1],
+      ["header_bytes", "u16", 2],
+      ["session_uuid", "rfc4122_network_bytes", 16],
+      ["stream_epoch", "u64", 8],
+      ["sequence", "u64", 8],
+      ["capture_time_100ns", "u64", 8],
+      ["device_position", "u64", 8],
+      ["start_sample", "u64", 8],
+      ["native_sample_rate", "u32", 4],
+      ["output_sample_rate", "u32", 4],
+      ["frame_count", "u32", 4],
+      ["flags", "u32", 4]
+    ],
+    "magic_hex": "4d425433",
+    "source_ids": {"mic": 1, "system": 2},
+    "output_sample_rate": 16000,
+    "maximum_frame_count": 16000,
+    "native_sample_rate_minimum": 8000,
+    "native_sample_rate_maximum": 384000,
+    "known_flag_mask": 15,
+    "pcm_bytes_per_sample": 2
+  },
+  "frame_acknowledgement": {
+    "message_type": "audio_frame_ack",
+    "required_fields": [
+      "type",
+      "session_id",
+      "source",
+      "stream_epoch",
+      "sequence",
+      "sample_end",
+      "disposition"
+    ],
+    "dispositions": {
+      "canonical": "frame completed canonical PCM handling",
+      "stale_session_drop": "legitimate out-of-session transport drop; not canonical PCM",
+      "stale_epoch_drop": "legitimate out-of-epoch transport drop; not canonical PCM"
+    },
+    "helper_ledger_rule": "forward or noncanonical acknowledgements are survivable but force clean_eos=false and exact network_ack_anomalies evidence"
+  },
+  "frame_identity_and_discontinuity": {
+    "identity_fields": [
+      "session_uuid",
+      "source_id",
+      "stream_epoch",
+      "sequence"
+    ],
+    "epoch_scope": "session_uuid+source_id",
+    "sequence_scope": "stream_epoch",
+    "sample_position_scope": "session_uuid+source_id",
+    "rules": {
+      "same_epoch_sequence": "previous_sequence+1",
+      "same_epoch_start_sample": "previous_start_sample+previous_frame_count",
+      "reconnect_epoch": "strictly_increases",
+      "reconnect_first_sequence": 0,
+      "reconnect_first_frame_flag": "discontinuity",
+      "reconnect_start_sample": "session_relative_never_implicitly_resets",
+      "sequence_or_sample_delta": "requires_discontinuity",
+      "negative_sequence_delta": "reject_as_replay_or_out_of_order",
+      "positive_sample_delta": "missing_samples",
+      "negative_sample_delta": "overlap_samples",
+      "repair_policy": "report_exact_deltas_never_silently_guess"
+    },
+    "deterministic_cases": [
+      {
+        "name": "contiguous",
+        "previous": {"stream_epoch": 4, "sequence": 8, "start_sample": 1280, "frame_count": 160, "flags": 0},
+        "current": {"stream_epoch": 4, "sequence": 9, "start_sample": 1440, "frame_count": 160, "flags": 0},
+        "valid": true,
+        "expected": {"sequence_delta": 0, "sample_delta": 0, "missing_samples": 0, "overlap_samples": 0, "epoch_transition": false, "reasons": []}
+      },
+      {
+        "name": "declared-gap",
+        "previous": {"stream_epoch": 4, "sequence": 8, "start_sample": 1280, "frame_count": 160, "flags": 0},
+        "current": {"stream_epoch": 4, "sequence": 11, "start_sample": 1760, "frame_count": 160, "flags": 2},
+        "valid": true,
+        "expected": {"sequence_delta": 2, "sample_delta": 320, "missing_samples": 320, "overlap_samples": 0, "epoch_transition": false, "reasons": ["sequence_gap", "sample_gap", "declared_discontinuity"]}
+      },
+      {
+        "name": "declared-overlap",
+        "previous": {"stream_epoch": 4, "sequence": 8, "start_sample": 1280, "frame_count": 160, "flags": 0},
+        "current": {"stream_epoch": 4, "sequence": 9, "start_sample": 1360, "frame_count": 160, "flags": 2},
+        "valid": true,
+        "expected": {"sequence_delta": 0, "sample_delta": -80, "missing_samples": 0, "overlap_samples": 80, "epoch_transition": false, "reasons": ["sample_overlap", "declared_discontinuity"]}
+      },
+      {
+        "name": "helper-restart",
+        "previous": {"stream_epoch": 4, "sequence": 8, "start_sample": 1280, "frame_count": 160, "flags": 0},
+        "current": {"stream_epoch": 5, "sequence": 0, "start_sample": 1600, "frame_count": 160, "flags": 2},
+        "valid": true,
+        "expected": {"sequence_delta": 0, "sample_delta": 160, "missing_samples": 160, "overlap_samples": 0, "epoch_transition": true, "reasons": ["epoch_transition", "sample_gap", "declared_discontinuity"]}
+      },
+      {
+        "name": "silent-sample-gap",
+        "previous": {"stream_epoch": 4, "sequence": 8, "start_sample": 1280, "frame_count": 160, "flags": 0},
+        "current": {"stream_epoch": 4, "sequence": 9, "start_sample": 1600, "frame_count": 160, "flags": 0},
+        "valid": false,
+        "error": "requires discontinuity"
+      },
+      {
+        "name": "restart-without-sequence-reset",
+        "previous": {"stream_epoch": 4, "sequence": 8, "start_sample": 1280, "frame_count": 160, "flags": 0},
+        "current": {"stream_epoch": 5, "sequence": 9, "start_sample": 1440, "frame_count": 160, "flags": 2},
+        "valid": false,
+        "error": "epoch must begin at sequence zero"
+      },
+      {
+        "name": "replayed-sequence",
+        "previous": {"stream_epoch": 4, "sequence": 8, "start_sample": 1280, "frame_count": 160, "flags": 0},
+        "current": {"stream_epoch": 4, "sequence": 8, "start_sample": 1440, "frame_count": 160, "flags": 2},
+        "valid": false,
+        "error": "replayed or out-of-order"
+      }
+    ]
+  },
+  "eos": {
+    "required_fields": [
+      "type",
+      "session_id",
+      "source",
+      "stream_epoch",
+      "sequence",
+      "final_sample_count",
+      "dropped_chunks"
+    ],
+    "acknowledgement_fields": [
+      "type",
+      "session_id",
+      "source",
+      "final_sample_count"
+    ],
+    "optional_fields": ["eos_nonce"],
+    "optional_acknowledgement_fields": ["eos_nonce"],
+    "eos_nonce_contract": {
+      "format": "canonical lowercase UUID string",
+      "mandatory_identity": "EOS and ACK source is an exact valid matching string; EOS stream_epoch is an exact matching unsigned 64-bit nonboolean integer, never null or float",
+      "helper_generation": "fresh for this EOS only; never announced in hello or reused across connections or stops",
+      "acknowledgement": "echo exactly the accepted EOS nonce only after the existing durable terminal receipt barrier",
+      "legacy": "EOS without eos_nonce receives the unchanged exact four-field acknowledgement",
+      "closed_fields": "only required fields plus the explicitly optional eos_nonce; unknown fields or malformed nonce reject",
+      "owned_stop": "new helpers always send and require the current nonce with exact unsigned nonboolean final sample count and emitted-EOS state; missing, mismatched or replayed ACK cannot produce clean EOS or exit 0",
+      "compatibility": "bundle matching helper/server generations; rejection by an older server fails closed, never retry without nonce"
+    },
+    "cancelled_before_start": "helper exit 24 may retire only an owned-stop helper that was never authorized or producer-started and has zero accepted and spooled samples; distinct from clean EOS exit 0 and never a sidecar sealed/completed or durable-tail claim",
+    "stop_contract": {
+      "required_channels": "every channel authorized for the active session",
+      "wait_strategy": "concurrent bounded per-channel wait",
+      "fault_timeout_ms": 3000,
+      "success_status": "acknowledged",
+      "timeout_status": "timeout",
+      "timeout_helper_final_sample_count": null,
+      "durable_record": "session.json:capture_end_offsets and events.jsonl:capture_end_offsets",
+      "idempotency": "the first per-session observation is immutable and reused"
+    }
+  },
+  "acceptance": {
+    "authorization_message": "capture_start",
+    "helper_ready_message": "capture_started",
+    "server_ack_message": "capture_started_ack",
+    "required_order": [
+      "capture_hello_ack",
+      "capture_start",
+      "capture_started",
+      "capture_started_ack",
+      "session_state:recording"
+    ],
+    "recording_visibility": "The UI may enter recording only after every required protocol-v3 channel reports its device opened and capture accepted."
+  },
+  "state_machine": {
+    "initial_state": "expect_hello",
+    "terminal_state": "acked",
+    "states": [
+      "expect_hello",
+      "wait_authorize",
+      "wait_ready",
+      "ready",
+      "streaming",
+      "eos_received",
+      "acked"
+    ],
+    "success_fixture": [
+      {
+        "event": "hello",
+        "message": {
+          "type": "hello",
+          "source": "mic",
+          "proto": 3,
+          "clock": "wasapi-qpc-100ns",
+          "pcm": "s16le",
+          "sample_rate": 16000,
+          "channels": 1,
+          "session_id": "00112233-4455-6677-8899-aabbccddeeff",
+          "stream_epoch": 2,
+          "capabilities": {
+            "backend": "replay",
+            "device_id": "golden:mic",
+            "loopback": false,
+            "discontinuity_reporting": true,
+            "timestamp_domain": "wasapi-qpc-100ns"
+          }
+        }
+      },
+      {
+        "event": "authorize",
+        "message": {
+          "type": "capture_start",
+          "session_id": "00112233-4455-6677-8899-aabbccddeeff"
+        }
+      },
+      {
+        "event": "ready",
+        "message": {
+          "type": "capture_started",
+          "session_id": "00112233-4455-6677-8899-aabbccddeeff",
+          "source": "mic",
+          "stream_epoch": 2
+        }
+      },
+      {
+        "event": "audio",
+        "golden_envelope": "mic-two-samples"
+      },
+      {
+        "event": "eos",
+        "message": {
+          "type": "audio_eos",
+          "session_id": "00112233-4455-6677-8899-aabbccddeeff",
+          "source": "mic",
+          "stream_epoch": 2,
+          "sequence": 4,
+          "final_sample_count": 8,
+          "dropped_chunks": 0
+        }
+      },
+      {
+        "event": "ack",
+        "message": {
+          "type": "audio_eos_ack",
+          "session_id": "00112233-4455-6677-8899-aabbccddeeff",
+          "source": "mic",
+          "final_sample_count": 8
+        }
+      }
+    ],
+    "error_fixtures": [
+      {
+        "name": "audio-before-hello",
+        "accepted_events": [],
+        "rejected_event": "audio"
+      },
+      {
+        "name": "duplicate-hello",
+        "accepted_events": ["hello"],
+        "rejected_event": "hello"
+      },
+      {
+        "name": "ready-before-authorize",
+        "accepted_events": ["hello"],
+        "rejected_event": "ready"
+      },
+      {
+        "name": "audio-before-ready",
+        "accepted_events": ["hello", "authorize"],
+        "rejected_event": "audio"
+      },
+      {
+        "name": "eos-before-ready",
+        "accepted_events": ["hello", "authorize"],
+        "rejected_event": "eos"
+      },
+      {
+        "name": "ack-before-eos",
+        "accepted_events": ["hello", "authorize", "ready"],
+        "rejected_event": "ack"
+      },
+      {
+        "name": "audio-after-eos",
+        "accepted_events": ["hello", "authorize", "ready", "audio", "eos"],
+        "rejected_event": "audio"
+      },
+      {
+        "name": "duplicate-eos",
+        "accepted_events": ["hello", "authorize", "ready", "eos"],
+        "rejected_event": "eos"
+      }
+    ]
+  },
+  "version_policy": {
+    "unknown_version": "reject",
+    "unknown_source": "reject",
+    "unknown_flag": "reject",
+    "breaking_change": "new_protocol_version",
+    "legacy_versions": "development_only"
+  },
+  "golden_envelopes": [
+    {
+      "name": "mic-two-samples",
+      "source": "mic",
+      "session_id": "00112233-4455-6677-8899-aabbccddeeff",
+      "stream_epoch": 2,
+      "sequence": 3,
+      "capture_time_100ns": 4,
+      "device_position": 5,
+      "start_sample": 6,
+      "native_sample_rate": 48000,
+      "flags": 8,
+      "pcm_hex": "0100feff",
+      "frame_hex": "4d4254330301500000112233445566778899aabbccddeeff0200000000000000030000000000000004000000000000000500000000000000060000000000000080bb0000803e000002000000080000000100feff"
+    }
+  ]
+}

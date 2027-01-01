@@ -1,0 +1,55 @@
+Malbit — Proprietary Software License
+Copyright (c) 2026 the Malbit authors. All rights reserved.
+
+This software and its source code are proprietary and confidential.
+
+WHAT YOU MAY DO
+
+  * Evaluate the software for internal, non-production use.
+  * Read and modify the source code for that evaluation.
+  * Run it on hardware you control, on meeting content you are entitled to
+    record under the laws and consent requirements of your jurisdiction.
+
+WHAT YOU MAY NOT DO WITHOUT PRIOR WRITTEN PERMISSION
+
+  * Redistribute, sublicense, sell, rent, or host this software or any work
+    derived from it.
+  * Use it in production or for commercial purposes.
+  * Remove or alter this license, the copyright notice, or the third-party
+    attributions in THIRD_PARTY_NOTICES.md.
+
+THIRD-PARTY COMPONENTS
+
+This software bundles or depends on third-party components under their own
+licenses. Those licenses govern those components and are unaffected by this
+one. See THIRD_PARTY_NOTICES.md for attributions, and
+implementation/licensing/redistribution-register.json for the machine-checked
+register of every redistributed component, its license class, and its
+approval state. Note that the register currently blocks a `--release` build
+by design: no component has been through legal sign-off yet.
+
+RECORDING AND CONSENT
+
+This software records and transcribes meetings. Recording people is regulated
+and the rules differ by jurisdiction — in many places every participant must
+consent. Obtaining that consent is the operator's responsibility, not the
+software's. Nothing in this license grants permission to record anyone.
+
+NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Malbit translates and summarizes speech using machine-learning models that can
+be wrong. Its output is a drafting aid, never a certified translation and
+never a record of what was said. Do not rely on it where accuracy is
+safety-, contract-, or compliance-critical without human verification.
+
+CONTACT
+
+For any permission not granted above, contact the copyright holder.

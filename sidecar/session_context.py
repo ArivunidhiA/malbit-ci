@@ -1,0 +1,560 @@
+"""P1.001 — session context and consent, with a truthful policy mechanism.
+
+Two things live here, and the second is the one that matters.
+
+**Context/consent schema (v1 → v2, both readable).** A session records who
+was in the room and what they agreed to. v1 had a single boolean
+`consent_given`; v2 splits it into per-capability consent because "they said
+yes" is not one question — agreeing to be transcribed is not agreeing to be
+retained for a year, and neither is agreeing to appear in an exported
+summary. Old sessions must stay readable forever, so v1 is migrated on read
+and never rewritten in place.
+
+**A truthful policy mechanism.** The acceptance criterion for this item is
+"policy mechanism truthful", which is a direct instruction not to let the
+consent UI drift away from what the code does. So the policy is not a string
+the UI prints; it is derived from the SAME constants the enforcement path
+uses, and `describe_policy()` is what the UI must display. If retention
+changes, the sentence the user reads changes with it, because there is only
+one source for both.
+
+**Where the record lives (2026-08-06 audit, S-1b).** Until this change the
+schema had nowhere to be: nothing read a consent record and nothing wrote one,
+so the one production gate that asks for `export` consent
+(`export_policy.authorize_export`) had to be handed a hardcoded `True`. A
+capability nothing can deny is not a permission. So the record is now
+persisted, per session, in `<session_dir>/session_context.json`, and
+`load()`/`grant()` are the two calls the writers use. That means this module
+DOES do I/O now — one small JSON file next to the meeting it describes, never
+inside the audio or transcript artifacts.
+
+This module still holds no secrets, and consent is metadata about a recording
+rather than part of the recording path.
+"""
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import threading
+import time
+from dataclasses import dataclass, asdict
+from typing import Any
+
+CONTEXT_SCHEMA_VERSION = 2
+
+# The consent record's filename inside a session directory. Purge removes it
+# with the rest of the session tree (the walk is unconditional), so a deleted
+# meeting does not leave behind a note about what its participants agreed to.
+CONTEXT_FILENAME = "session_context.json"
+
+# The capabilities a participant can consent to, independently. Ordered
+# most- to least-invasive so a UI rendering them in order reads correctly.
+CONSENT_CAPABILITIES = (
+    "transcribe",   # speech -> text at all
+    "translate",    # text -> the other language
+    "retain",       # keep the recording/transcript after the meeting ends
+    "export",       # allow it to leave the app (summary, notes.md, clipboard)
+)
+
+# Everything defaults to DENIED. A missing answer is not a yes.
+DEFAULT_CONSENT = {capability: False for capability in CONSENT_CAPABILITIES}
+
+
+class ConsentError(ValueError):
+    """A malformed consent record. Never silently coerced to permissive."""
+
+
+@dataclass(frozen=True)
+class RetentionPolicy:
+    """The single source of truth for retention, for BOTH the enforcement
+    path and the sentence shown to the user."""
+
+    # None means "kept until the user deletes it" — the current real behavior.
+    # This is not aspirational; if it ever becomes a number, both the purge
+    # code and the consent screen change together because both read this.
+    retain_days: int | None = None
+    audio_retained: bool = True
+    transcript_retained: bool = True
+    # Nothing leaves the device. This mirrors the project's zero-egress
+    # invariant (CLAUDE.md) and exists here so the consent screen can state
+    # it without a second, driftable copy of the claim.
+    leaves_device: bool = False
+
+
+DEFAULT_RETENTION = RetentionPolicy()
+
+# --------------------------------------------------------------------------
+# Retention, finally owned (2026-08-06 audit, B-2).
+#
+# The audit found session storage unbounded and un-owned: 5.3 GB under
+# ~/Library/Application Support/Malbit, 4.2 GB of it spread across 246 session
+# directories, the largest 336 MB, with no retention, no cap, no prune and no
+# warning anywhere. `session_purge.retention_due()` has existed since MX.003b
+# and correctly returns nothing, because `retain_days` above is None.
+#
+# The obvious fix — give it a number — is the wrong one, and it is worth
+# writing down why, because to the next reader this will look like an
+# oversight rather than a decision.
+#
+# `describe_policy()` renders this exact object to the user as "saved on this
+# device until you delete them". Auto-deleting a customer-programme meeting
+# because a timer expired would make that sentence false, which is precisely
+# the drift this module exists to prevent. It would also destroy the owner's
+# only fallback when a transcript is wrong: re-listening to the raw audio.
+# Every other artifact — minutes, summary, open items, notes — can be
+# regenerated from that audio. The audio can only be regenerated by holding
+# the meeting again. Reclaiming disk nobody asked to have reclaimed, at the
+# cost of the one irreplaceable artifact, is a worse outcome than a full disk:
+# a full disk is loud, visible and recoverable.
+#
+# So the default stays None, and B-2 is discharged by the two things that were
+# actually missing:
+#
+#   * MEASUREMENT AND A WARNING — `session_purge.storage_status()` reports what
+#     the sessions actually occupy and says so out loud past a threshold, so
+#     the growth is visible long before it is a problem. A warning tells the
+#     truth and lets the owner act; a timer acts for them.
+# The saved policy governs both the consent text and the retention sweep.
+# Fails toward KEEPING. A malformed, zero or negative value falls back to
+# "keep until deleted" rather than to some default number of days: a typo in a
+# config file must not be able to delete a quarter of meetings.
+# --------------------------------------------------------------------------
+
+RETENTION_POLICY_FILENAME = "retention-policy.json"
+MAX_RETENTION_DAYS = 3650
+
+
+def retention_policy_path(environ: dict[str, str] | None = None) -> str | None:
+    """Machine-local policy written only through the validated UI command."""
+    env = os.environ if environ is None else environ
+    app_support = (env.get("MALBIT_APPLICATION_SUPPORT_DIR") or "").strip()
+    return os.path.join(app_support, RETENTION_POLICY_FILENAME) if app_support else None
+
+
+def _parse_retain_days(raw: Any) -> int | None:
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, bool):
+        raise ValueError("retention days must be a whole number")
+    if isinstance(raw, float) and not raw.is_integer():
+        raise ValueError("retention days must be a whole number")
+    try:
+        days = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("retention days must be a whole number") from exc
+    if days < 1 or days > MAX_RETENTION_DAYS:
+        raise ValueError(
+            f"retention days must be between 1 and {MAX_RETENTION_DAYS}"
+        )
+    return days
+
+
+def set_configured_retention(
+    retain_days: Any, environ: dict[str, str] | None = None,
+) -> RetentionPolicy:
+    """Persist the user's explicit opt-in policy atomically.
+
+    ``None`` restores the owner-approved keep-forever default. This function
+    changes policy only; deletion still goes through the purge preview and
+    confirmation path.
+    """
+    days = _parse_retain_days(retain_days)
+    path = retention_policy_path(environ)
+    if path is None:
+        raise ValueError("Application Support is unavailable for retention policy")
+    directory = os.path.dirname(path)
+    os.makedirs(directory, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".retention-policy.", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump({
+                "version": 1,
+                "retain_days": days,
+                "updated_at": int(time.time()),
+            }, handle, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+    return RetentionPolicy(retain_days=days)
+
+
+def retention_policy_for_days(retain_days: Any) -> RetentionPolicy:
+    """Validate an unpersisted policy for previewing its exact effect."""
+    return RetentionPolicy(retain_days=_parse_retain_days(retain_days))
+
+
+def configured_retention(environ: dict[str, str] | None = None,
+                         base: RetentionPolicy = DEFAULT_RETENTION
+                         ) -> RetentionPolicy:
+    """The retention policy this install is actually running under.
+
+    Callers that enforce retention AND callers that describe it to the user
+    must both come through here, so an install with a window set cannot end up
+    sweeping under one policy while displaying another.
+    """
+    path = retention_policy_path(environ)
+    if path is None:
+        return base
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            stored = json.load(handle)
+        days = _parse_retain_days(stored.get("retain_days"))
+    except FileNotFoundError:
+        return base
+    except (OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError) as error:
+        print(f"[session-context] ignoring invalid local retention policy: {error}; "
+              "meetings are kept until deleted", flush=True)
+        return base
+    return RetentionPolicy(
+        retain_days=days,
+        audio_retained=base.audio_retained,
+        transcript_retained=base.transcript_retained,
+        leaves_device=base.leaves_device,
+    )
+
+
+def describe_policy(policy: RetentionPolicy = DEFAULT_RETENTION) -> str:
+    """The exact sentence the consent UI must show.
+
+    Generated from the policy object rather than written by hand, so a
+    retention change cannot leave the UI making a promise the code no longer
+    keeps. If you are tempted to hardcode this text in the frontend, don't —
+    that is precisely the drift this function exists to prevent.
+    """
+    parts: list[str] = []
+    kept = [name for name, on in (("audio", policy.audio_retained),
+                                  ("transcript", policy.transcript_retained))
+            if on]
+    if kept:
+        joined = " and ".join(kept)
+        if policy.retain_days is None:
+            parts.append(
+                f"This meeting's {joined} are saved on this device until you "
+                f"delete them.")
+        else:
+            parts.append(
+                f"This meeting's {joined} are saved on this device for "
+                f"{policy.retain_days} days, then deleted automatically.")
+    else:
+        parts.append("Nothing from this meeting is saved.")
+    parts.append(
+        "Nothing is sent anywhere." if not policy.leaves_device
+        else "Some data leaves this device.")
+    return " ".join(parts)
+
+
+def normalize_consent(raw: Any) -> dict[str, bool]:
+    """Coerce a consent record to the v2 shape, failing CLOSED.
+
+    Anything unrecognized becomes a denial. There is no input to this
+    function that produces a permission the record did not clearly grant.
+    """
+    if raw is None:
+        return dict(DEFAULT_CONSENT)
+    if isinstance(raw, bool):
+        # v1: one boolean covering everything. A v1 "yes" is honored for the
+        # capabilities v1 actually described (transcribe/translate/retain).
+        # It is NOT extended to export, which v1 never asked about — inferring
+        # a yes to an unasked question is exactly the untruthfulness this
+        # item forbids.
+        return {
+            "transcribe": raw, "translate": raw, "retain": raw,
+            "export": False,
+        }
+    if not isinstance(raw, dict):
+        raise ConsentError(f"unreadable consent record: {type(raw).__name__}")
+    return {
+        capability: bool(raw.get(capability, False))
+        for capability in CONSENT_CAPABILITIES
+    }
+
+
+def normalize_sources(raw: Any) -> dict[str, str]:
+    """Coerce the per-capability provenance map to `{capability: why}`.
+
+    Additive within schema v2 rather than a version bump, deliberately: a
+    reader that does not know about this field loses the PROVENANCE of a
+    grant, never the grant itself, so an old build reading a new record still
+    enforces exactly the same permissions. Bumping the schema for a field that
+    cannot change a decision would have made every existing record read as
+    "migrated" for no gain.
+    """
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        capability: str(raw[capability])
+        for capability in CONSENT_CAPABILITIES
+        if isinstance(raw.get(capability), str) and raw[capability].strip()
+    }
+
+
+def migrate_context(raw: dict | None) -> dict:
+    """Read a session context of any known version into the current shape.
+
+    v1 and v2 are both readable, forever. Migration happens on READ and the
+    result is not written back over the original — an old session's record of
+    what was actually agreed to at the time stays intact on disk.
+    """
+    if not raw:
+        return new_context()
+    if not isinstance(raw, dict):
+        raise ConsentError(f"unreadable session context: {type(raw).__name__}")
+
+    version = raw.get("schema")
+    if version is None:
+        version = 1 if "consent_given" in raw else CONTEXT_SCHEMA_VERSION
+    try:
+        version = int(version)
+    except (TypeError, ValueError):
+        raise ConsentError(f"unreadable context schema: {raw.get('schema')!r}")
+
+    if version > CONTEXT_SCHEMA_VERSION:
+        # A newer build wrote this. Read what we understand, deny what we
+        # don't, rather than guessing at a future field's meaning.
+        consent = normalize_consent(raw.get("consent"))
+        return {
+            "schema": CONTEXT_SCHEMA_VERSION,
+            "migrated_from": version,
+            "title": str(raw.get("title") or ""),
+            "participants": _normalize_participants(raw.get("participants")),
+            "consent": consent,
+            "consent_sources": normalize_sources(raw.get("consent_sources")),
+            "consent_recorded_at": raw.get("consent_recorded_at"),
+        }
+
+    if version == 1:
+        consent = normalize_consent(raw.get("consent_given"))
+    else:
+        consent = normalize_consent(raw.get("consent"))
+
+    return {
+        "schema": CONTEXT_SCHEMA_VERSION,
+        "migrated_from": version if version != CONTEXT_SCHEMA_VERSION else None,
+        "title": str(raw.get("title") or ""),
+        "participants": _normalize_participants(raw.get("participants")),
+        "consent": consent,
+        "consent_sources": normalize_sources(raw.get("consent_sources")),
+        "consent_recorded_at": raw.get("consent_recorded_at"),
+    }
+
+
+def _normalize_participants(raw: Any) -> list[str]:
+    if not isinstance(raw, (list, tuple)):
+        return []
+    return [str(item) for item in raw if isinstance(item, (str, int, float))]
+
+
+def new_context(title: str = "", participants: list[str] | None = None) -> dict:
+    return {
+        "schema": CONTEXT_SCHEMA_VERSION,
+        "migrated_from": None,
+        "title": title,
+        "participants": list(participants or []),
+        "consent": dict(DEFAULT_CONSENT),
+        "consent_sources": {},
+        "consent_recorded_at": None,
+    }
+
+
+def is_allowed(context: dict, capability: str) -> bool:
+    """The single enforcement entry point.
+
+    Callers must route every consent-gated action through this, so the answer
+    the code acts on is the same answer the UI displayed.
+    """
+    if capability not in CONSENT_CAPABILITIES:
+        raise ConsentError(f"unknown capability: {capability!r}")
+    consent = (context or {}).get("consent") or {}
+    return bool(consent.get(capability, False))
+
+
+def policy_snapshot(policy: RetentionPolicy = DEFAULT_RETENTION) -> dict:
+    """Machine-readable policy for the UI, alongside describe_policy()'s
+    prose, so a test can assert the two agree."""
+    return {**asdict(policy), "description": describe_policy(policy)}
+
+
+def decided(context: dict, capability: str) -> bool:
+    """Has anyone actually ANSWERED this question for this session?
+
+    The distinction the whole grant path turns on. `is_allowed` collapses
+    "nobody asked" and "they said no" into the same False, which is right for
+    enforcement — both mean no — but wrong for deciding whether a later,
+    weaker signal (the user's artifact choice, an export command) is allowed
+    to supply an answer. A recorded NO must not be overwritten by an inferred
+    YES; an unanswered question may be.
+    """
+    if capability not in CONSENT_CAPABILITIES:
+        raise ConsentError(f"unknown capability: {capability!r}")
+    sources = (context or {}).get("consent_sources") or {}
+    return bool(str(sources.get(capability) or "").strip())
+
+
+def why(context: dict, capability: str) -> str:
+    """What this record says GRANTED a capability, or "" if nothing did.
+
+    The audit log records the decision; this records the basis for it. An
+    allow with no stated basis is the thing S-1b set out to remove, so it is
+    kept next to the answer rather than reconstructed later from timestamps.
+    """
+    if capability not in CONSENT_CAPABILITIES:
+        raise ConsentError(f"unknown capability: {capability!r}")
+    sources = (context or {}).get("consent_sources") or {}
+    return str(sources.get(capability) or "")
+
+
+# --------------------------------------------------------------------------
+# Persistence. One small JSON file per session, next to the meeting.
+#
+# Deliberately in the SESSION directory rather than in a global store: a
+# consent record is about one meeting and one set of people, and a purge that
+# removes the meeting has to remove it too — which it does for free, because
+# the purge walk is unconditional over the session tree.
+#
+# Every function here fails toward DENIAL and never raises. A consent record
+# that cannot be read is not a reason to crash an export path; it is a reason
+# to have no grant, which is exactly what `new_context()` returns.
+# --------------------------------------------------------------------------
+
+def context_path(session_dir: str) -> str:
+    return os.path.join(str(session_dir), CONTEXT_FILENAME)
+
+
+def load(session_dir: str) -> dict:
+    """This session's consent record, migrated to the current shape.
+
+    A missing, empty, unreadable or malformed record reads as `new_context()`
+    — i.e. everything denied. There is no input to this function that produces
+    a permission the file did not clearly grant.
+    """
+    return _load_ordinary(session_dir)
+
+
+def _load_ordinary(session_dir: str) -> dict:
+    try:
+        with open(context_path(session_dir), encoding="utf-8") as handle:
+            raw = json.load(handle)
+    except (OSError, ValueError):
+        return new_context()
+    try:
+        return migrate_context(raw if isinstance(raw, dict) else None)
+    except ConsentError as exc:
+        print(f"[session-context] unreadable consent record in "
+              f"{session_dir!r}: {exc}", flush=True)
+        return new_context()
+
+
+# Stop workers share a scratch file and must preserve each other's decisions.
+_consent_lock = threading.Lock()
+
+
+def save(session_dir: str, context: dict) -> bool:
+    """Write a consent record atomically. Returns False on failure.
+
+    Never raises, for the same reason `external_artifacts.record` does not: a
+    bookkeeping failure must not be the thing that loses a user's document.
+    The caller that could not record a grant simply has no grant, and the
+    export gate then refuses — which is the safe direction.
+    """
+    with _consent_lock:
+        return _save_ordinary(session_dir, context)
+
+
+def _save_ordinary(session_dir: str, context: dict) -> bool:
+    """Persist consent with complete writes and atomic replacement."""
+    target = context_path(session_dir)
+    tmp = target + ".tmp"
+    try:
+        with open(tmp, "wb", buffering=0) as handle:
+            encoder = json.JSONEncoder(ensure_ascii=False, sort_keys=True, indent=2)
+            for chunk in encoder.iterencode(context):
+                payload = chunk.replace("\n", os.linesep).encode("utf-8")
+                position = 0
+                while position < len(payload):
+                    offered = payload[position:position + 65536]
+                    count = handle.write(offered)
+                    if type(count) is not int or not 0 < count <= len(offered):
+                        raise OSError("ordinary consent output made invalid progress")
+                    position += count
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, target)
+        return True
+    except (OSError, TypeError, ValueError) as exc:
+        print(f"[session-context] could not record consent for "
+              f"{session_dir!r}: {exc}", flush=True)
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        return False
+
+
+def _record_decision(session_dir: str, capability: str, allowed: bool, *,
+                     source: str, at: float | None, inferred: bool = False) -> dict:
+    if capability not in CONSENT_CAPABILITIES:
+        raise ConsentError(f"unknown capability: {capability!r}")
+    source = (source or "").strip()
+    if not source:
+        raise ConsentError(
+            "a consent decision must name what made it — an unattributed "
+            "grant is indistinguishable from a hardcoded permission")
+
+    with _consent_lock:
+        context = _load_ordinary(session_dir)
+        if inferred and decided(context, capability):
+            return context
+        if (context["consent"].get(capability) is allowed
+                and why(context, capability) == source):
+            return context
+        context["consent"][capability] = allowed
+        context["consent_sources"][capability] = source
+        context["consent_recorded_at"] = time.time() if at is None else float(at)
+        _save_ordinary(session_dir, context)
+        return context
+
+
+def grant_if_undecided(session_dir: str, capability: str, *, source: str) -> dict:
+    """An artifact choice or export command cannot override a recorded decision."""
+    return _record_decision(session_dir, capability, True, source=source, at=None, inferred=True)
+
+
+def grant(session_dir: str, capability: str, *, source: str,
+          at: float | None = None) -> dict:
+    """Record that `capability` was granted for this session, and why.
+
+    `source` is mandatory and must be non-empty: an unattributed grant is a
+    hardcoded True with extra steps, and removing exactly that is what S-1b is
+    for. Returns the resulting context whether or not the write succeeded, so
+    the caller acts on what it just decided rather than on a re-read.
+
+    Idempotent — re-granting something already granted from the same source
+    does not rewrite the file, so the End-of-Meeting writers can call this on
+    every projection without churning the session directory.
+
+    Callers that are inferring a grant from a weaker signal (an artifact
+    switch, an export command) must use `grant_if_undecided()`. This function
+    does not, deliberately: a caller that genuinely holds a yes — a consent
+    dialog — must be able to overwrite an earlier no.
+    """
+    return _record_decision(session_dir, capability, True, source=source, at=at)
+
+
+def deny(session_dir: str, capability: str, *, source: str,
+         at: float | None = None) -> dict:
+    """Record an explicit NO, which is not the same as an unanswered question.
+
+    Without this there is no way to say no: an absent record already denies,
+    so a session that has refused export is indistinguishable from one nobody
+    has asked — and every inferred grant would silently overwrite the refusal.
+    `decided()` is what makes the difference visible to the gates.
+    """
+    return _record_decision(session_dir, capability, False, source=source,
+                            at=at)

@@ -1,0 +1,15 @@
+[package]
+name = "audio_dsp"
+version = "0.1.0"
+edition = "2021"
+license = "BSD-3-Clause"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+aec3 = "=0.1.5"
+rubato = { version = "=0.16.2", default-features = false }
+
+[profile.test]
+opt-level = 3

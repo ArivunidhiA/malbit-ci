@@ -1,0 +1,519 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Motion tokens: the only easing/duration values the UI uses. Enter is a
+     soft decelerating glide (long tail, no overshoot, so nothing wobbles in a
+     meeting room); exit is quicker and accelerates away; press is feedback for
+     a button under the finger. Animate transform/opacity only. */
+  :root {
+    --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 0.9, 0.6);
+    --ease-press: cubic-bezier(0.2, 0, 0, 1);
+    --dur-enter: 280ms;
+    --dur-exit: 180ms;
+    --dur-press: 120ms;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  /* App-wide text scale (Settings > Font size). HUD.tsx mirrors
+     settings.fontSize onto <html data-font-size>; every text size in the app is
+     rem-based, so this one root size scales Settings, Meetings, wrap-up,
+     banners, menus and dialogs together. "small" (16px) is the default and
+     matches the pre-setting look. The live transcript keeps its own px sizes. */
+  html { font-size: 16px; }
+  html[data-font-size="medium"] { font-size: 17.5px; }
+  html[data-font-size="large"] { font-size: 19px; }
+  html[data-font-size="room"] { font-size: 22px; }
+
+  html, body, #root {
+    height: 100%;
+    background: transparent;
+    /* "Helvetica Neue" leads deliberately (2026-07-26 design pass): a genuine
+       quiet-luxury geometric sans with a real Thin/UltraLight weight axis,
+       already bundled with macOS — zero download, zero license, matching the
+       zero-network-egress invariant. -apple-system (San Francisco, also has a
+       full thin weight range) is the fallback for non-Latin/other systems.
+       2026-07-26 (audit UI-02): Helvetica Neue has no Hangul glyphs, so every
+       weight of Korean text was silently falling back to a single regular
+       weight (AppleSDGothicNeo-Regular) — naming 'Apple SD Gothic Neo'
+       explicitly makes CSS weight matching deterministic (500 -> Medium,
+       600 -> SemiBold) instead of clamped. 'Malgun Gothic' covers Windows
+       (Segoe UI has no Hangul either); 'SF Pro Display' was removed — macOS
+       hides system fonts from CSS family-name lookup, so it was a no-op. */
+    font-family: 'Helvetica Neue', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+  }
+
+  /* 2026-07-26 (audit UI-02): kill synthetic-oblique Hangul (browsers fake
+     "italic" on a script with no italic face by shearing the glyphs, which
+     reads as broken, not stylistic) and keep any Korean that ever reaches a
+     thin display slot at a legible weight as a safety net. */
+  :lang(ko) {
+    font-style: normal;
+    /* 2026-08-06 (deep audit): modern Korean typography keeps whole words
+       together — the default CJK anywhere-break splits a word between
+       syllables mid-line, which costs real parse time at the 2-3 m "room"
+       glance distance. overflow-wrap still rescues an unbreakable string. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .type-heading:lang(ko),
+  .type-heading :lang(ko) {
+    font-weight: 700;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    --hud-border: rgb(43, 43, 43);
+    /* Two layers sit behind the content (isolation + negative z-index), so
+       nothing else in the content tree needs to change:
+         ::before  the frosted blur. STATIC: no custom property, no
+                   transition, never toggled. It is the only backdrop-filter
+                   in the app.
+         .glass-tint  the slider-driven tint: a solid black element (the first
+                   child of the panel, see HUD.tsx) whose OPACITY the slider
+                   sets directly (2026-12-15: opacity on its own layer is a
+                   compositor-only change, so a drag never repaints or
+                   re-rasterizes anything). Painted ABOVE the blur layer, so a
+                   tint change is never part of the blur's backdrop input.
+       The panel itself carries only the border and radius (the panel fills its window, so an outer shadow would be clipped). Text, icons and
+       borders are never dimmed: the slider changes the tint alpha and nothing
+       else.
+       History. 2026-07-31: blur was removed because the slider changed
+       --glass-alpha on the SAME element that carried backdrop-filter, forcing a
+       full recomposite of everything behind the transparent always-on-top
+       window on every pointermove; WKWebView fell behind and the panel froze
+       on a stale blurred frame for seconds. 2026-12-13 (owner decision,
+       overrides the old "no blur" rule for THIS panel only): blur is back, on
+       the static layer, with the slider isolated from it as above. Contrast
+       floor in src/lib/opacity.ts is unchanged (0.55); blur is extra margin.
+       Falls back to today's plain tint (no blur) under reduced transparency
+       or when backdrop-filter is unsupported. */
+    isolation: isolate;
+    border-radius: 16px;
+  }
+
+  /* The outline is drawn over the tint. As a border it let the desktop through: the tint stops inside
+     it, leaving a see-through ring and, at 125% scaling, a second soft line. */
+  .glass-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    border: 1px solid var(--hud-border);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .glass-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -2;
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    backdrop-filter: blur(20px) saturate(1.3);
+  }
+
+  /* The slider-driven tint. A real element (not ::after) so the slider can set
+     its opacity DIRECTLY (src/lib/opacity.ts applyOpacityTint): a custom
+     property written on .glass-panel or :root re-resolves style for the whole
+     subtree and measured ~20 ms slower per move in WKWebView. The variable is
+     only the initial/committed value. */
+  .glass-tint {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: #000;
+    opacity: var(--glass-alpha, 0.88);
+    will-change: opacity;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-panel::before { display: none; }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel::before { display: none; }
+  }
+
+  /* Meeting wrap-up backdrop (owner request 2026-12-14): the HUD behind the
+     wrap-up card is blurred a little and dimmed so only the card reads. Same
+     policy as .glass-panel::before: a STATIC layer. It reads no custom
+     property (the opacity slider cannot reach it), has no transition or
+     animation, and is mounted only while the wrap-up is open. The card itself
+     is a sibling above it and is never filtered. Under reduced transparency or
+     without backdrop-filter support it is a plain, darker tint instead. */
+  .wrapup-scrim {
+    position: absolute;
+    inset: 40px 0 0 0;
+    z-index: 10;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    background: rgba(0, 0, 0, 0.18);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .wrapup-scrim {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: rgba(0, 0, 0, 0.45);
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wrapup-scrim { background: rgba(0, 0, 0, 0.45); }
+  }
+
+  .glass-header {
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  /* A minimum, not a fixed height: the status line wraps instead of being cut
+     off when the window is narrow or the language is Korean. */
+  .hud-header {
+    min-height: 42px;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .hud-header button {
+    cursor: pointer;
+  }
+
+  /* Bottom-anchored captions: older text is clipped off the top under a soft
+     fade, never cut short with an ellipsis. A static mask, not a filter. */
+  .caption-fade {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
+  }
+
+  .glass-footer {
+    background: rgba(255, 255, 255, 0.02);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .glass-button {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.8);
+    /* WCAG 2.5.8: the smallest text buttons were ~20px tall. */
+    min-height: 24px;
+    transition:
+      background-color var(--dur-press) var(--ease-press),
+      border-color var(--dur-press) var(--ease-press),
+      scale var(--dur-press) var(--ease-press);
+  }
+
+  .glass-button:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  /* 2026-07-27 (owner request): replaces the old `.type-display` (font-weight
+     100 + tracking). At UltraLight, "Helvetica Neue" renders with visibly
+     different stroke contrast and apparent letterforms from the 400/500 body
+     text around it, so the two headings using it ("Live Translation", "Setup
+     checklist") read as a SECOND typeface rather than as the same family — the
+     opposite of the intended effect. Same family, bold, no tracking
+     eccentricity: one font throughout, hierarchy carried by weight and the
+     warm accent color instead. */
+  .type-heading {
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  /* Small tracked-out uppercase label, the other half of the "quiet luxury"
+     pairing (thin display type + light micro-labels) used for section
+     headers/eyebrows instead of color to establish hierarchy. */
+  .type-label {
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.68);
+  }
+
+  /* A heading that uses the label style is a section title, not a field label:
+     one step bolder and brighter so the two roles read apart at a glance. */
+  h3.type-label,
+  h4.type-label {
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .drag-region {
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+
+  .no-drag {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Thin, dark-themed scrollbar for the transcript so scrollback is visible. */
+  .hud-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+
+  .hud-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .hud-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .hud-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+  }
+
+  .hud-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  /* 2026-07-26 (audit UI-06): explicit monochrome status grammar — one pulse
+     animation used to mean five different things (recording, engine
+     starting, degraded, slept/thermal, unsaved). Each state now has exactly
+     one visual signature, all without a hue:
+       MOTION      (pulse)      = a live, currently-running process only
+       SHAPE       (hollow ring) = warn / needs attention
+       WEIGHT+FILL (solid white) = error / critical
+       STATIC DIM  (low opacity) = ok / idle, nothing to look at */
+  .dot-live {
+    background: rgba(255, 255, 255, 0.9);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  .dot-warn {
+    background: transparent;
+    border: 1.5px solid rgba(255, 255, 255, 0.75);
+  }
+  .dot-error {
+    background: #fff;
+  }
+  .dot-idle {
+    background: rgba(255, 255, 255, 0.3);
+  }
+  /* 2026-07-27 (owner request): "ready, nothing recording yet" gets its own
+     muted-green tint on top of ui-06's grammar — same static/no-motion
+     signature as .dot-idle (still reserved: motion=live, shape=warn), just a
+     subtle color instead of dim white so "the system is ready" reads at a
+     glance without adding a new shape or animation. */
+  .dot-ready {
+    background: rgba(143, 191, 159, 0.75);
+  }
+  /* Problem states for the single-line system status. Muted on purpose —
+     these sit in a HUD that's on screen for a whole meeting. */
+  .dot-attention {
+    background: rgba(216, 192, 122, 0.8);
+  }
+  .dot-alert {
+    background: rgba(208, 140, 130, 0.9);
+  }
+
+  /* 2026-07-26 (audit UI-08): every icon-only control (header/footer chrome,
+     transcript toolbar) measured 11-15px — below the WCAG 2.5.8 24px hit-
+     target minimum, inside a draggable header where mis-taps are costly.
+     Padding-based (not negative-margin) so it composes with existing
+     flex gap-* spacing; apply directly on the button/link, not a wrapper. */
+  .icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
+    border-radius: 6px;
+  }
+
+  /* Keyboard focus must remain visible over both the black HUD and arbitrary
+     desktop content behind its translucent edges. `:focus-visible` avoids a
+     persistent ring for pointer users while preserving one for keyboard and
+     switch navigation. */
+  :where(button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.95);
+    outline-offset: 2px;
+  }
+
+  :where(button, input, select, textarea, [role="button"]):disabled {
+    cursor: not-allowed;
+  }
+
+  /* Press feedback: a 3% shrink under the finger. Zero specificity, so a
+     control that declares its own `transition` keeps it (and simply snaps). */
+  :where(button, [role="button"], [role="menuitem"], [role="menuitemradio"]) {
+    transition: scale var(--dur-press) var(--ease-press);
+  }
+  :where(button, [role="button"], [role="menuitem"], [role="menuitemradio"]):not(:disabled):active {
+    scale: 0.97;
+  }
+
+  /* Secondary controls that stay out of sight until the bar they sit in is
+     hovered or focused. Still in the accessibility tree and still focusable;
+     focus itself reveals them. */
+  .hud-reveal {
+    opacity: 0;
+    transition: opacity var(--dur-exit) var(--ease-exit);
+  }
+  .hud-bar:hover .hud-reveal,
+  .hud-bar:focus-within .hud-reveal,
+  .hud-reveal:focus-visible,
+  .hud-reveal[aria-expanded="true"] {
+    opacity: 1;
+    transition-duration: var(--dur-enter);
+    transition-timing-function: var(--ease-enter);
+  }
+
+}
+
+/* Readability floor for the always-on-top HUD. These utilities previously
+   rendered at 9–10 px and 30–45% white over a translucent window, which was
+   illegible against ordinary desktop content. */
+.text-\[9px\],
+.text-\[10px\] {
+  font-size: 0.6875rem !important;
+  line-height: 1.35 !important;
+}
+
+/* The fixed 11-13px utilities scale with the root size too. */
+.text-\[11px\] { font-size: 0.6875rem; }
+.text-\[12px\] { font-size: 0.75rem; }
+.text-\[13px\] { font-size: 0.8125rem; }
+
+.text-white\/30,
+.text-white\/35,
+.text-white\/40 {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.text-white\/45,
+.text-white\/50 {
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.placeholder\:text-white\/30::placeholder,
+.placeholder\:text-white\/40::placeholder {
+  color: rgba(255, 255, 255, 0.58) !important;
+}
+
+[data-panel-motion] {
+  --panel-translate: none;
+  --panel-scale: none;
+}
+
+[data-panel-motion="rise"] {
+  --panel-translate: 0 8px;
+}
+
+[data-panel-motion="scale"] {
+  --panel-scale: 0.97;
+}
+
+/* Enter uses the shared enter token; exit keeps --panel-duration because the
+   component unmounts on a JS timer of the same length. */
+[data-panel-phase="enter"] {
+  animation: malbit-panel-enter var(--dur-enter) var(--ease-enter) backwards;
+}
+
+[data-panel-phase="exit"] {
+  animation: malbit-panel-exit var(--panel-duration, var(--dur-exit)) var(--ease-exit) both;
+}
+
+@keyframes malbit-panel-enter {
+  from { opacity: 0; translate: var(--panel-translate, none); scale: var(--panel-scale, none); }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+@keyframes malbit-panel-exit {
+  from { opacity: 1; translate: 0 0; scale: 1; }
+  to { opacity: 0; translate: var(--panel-translate, none); scale: var(--panel-scale, none); }
+}
+
+/* The HUD window's first appearance: a quiet fade and rise, no overshoot. */
+@keyframes malbit-hud-enter {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+.malbit-hud-enter {
+  animation: malbit-hud-enter var(--dur-enter) var(--ease-enter) backwards;
+}
+
+/* The "Latest" pill glides in; it leaves instantly (it is dismissed by the
+   reader's own scroll or click, never by time). */
+@keyframes malbit-pill-enter {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+}
+
+.malbit-pill-enter {
+  animation: malbit-pill-enter var(--dur-enter) var(--ease-enter) backwards;
+}
+
+/* A caption line that arrives while the reader is watching: fade and an 8 px
+   glide, transform/opacity only. No `to` frame, so a draft row (inline opacity
+   0.6) settles at its own opacity instead of flashing to 1. The reduced
+   variant is a short opacity-only fade. */
+@keyframes malbit-caption-enter {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes malbit-caption-fade {
+  from { opacity: 0; }
+}
+
+.malbit-caption-enter {
+  animation: malbit-caption-enter var(--dur-enter) var(--ease-enter) backwards;
+}
+
+.malbit-caption-enter-reduced {
+  animation: malbit-caption-fade var(--dur-press) linear backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .malbit-caption-enter {
+    animation: malbit-caption-fade var(--dur-press) linear backwards;
+  }
+  .malbit-hud-enter,
+  .malbit-pill-enter {
+    animation: malbit-caption-fade var(--dur-press) linear backwards;
+  }
+  [data-panel-phase],
+  .animate-pulse-dot,
+  .animate-pulse,
+  .dot-live {
+    animation: none !important;
+  }
+  [data-panel-phase="exit"] {
+    opacity: 0;
+  }
+  :where(button, [role="button"], [role="menuitem"], [role="menuitemradio"]):not(:disabled):active {
+    scale: none;
+  }
+}

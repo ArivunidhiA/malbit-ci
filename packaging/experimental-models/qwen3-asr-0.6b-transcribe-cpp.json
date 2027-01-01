@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "qwen3-asr-0.6b-transcribe-cpp-q8_0",
+  "status": "staged_unbenchmarked",
+  "release_eligible": false,
+  "backend": "transcribe.cpp-qwen3-asr",
+  "runtime": {
+    "name": "transcribe.cpp",
+    "source": "https://github.com/handy-computer/transcribe.cpp",
+    "license": "MIT",
+    "revision": null
+  },
+  "model": {
+    "upstream": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B",
+    "converted_source": "https://huggingface.co/handy-computer/qwen3-asr-0.6b-gguf",
+    "license": "Apache-2.0",
+    "variant": "Q8_0"
+  },
+  "artifact": {
+    "filename": "qwen3-asr-0.6b-Q8_0.gguf",
+    "bytes": null,
+    "sha256": null
+  },
+  "capabilities": {
+    "languages": ["en", "ko"],
+    "auto_language_id": true,
+    "language_probabilities": false,
+    "word_timestamps": false,
+    "segment_confidence": false,
+    "streaming": false,
+    "terminology_bias": false,
+    "context_bias": false,
+    "translation": false
+  },
+  "promotion_gates": [
+    "pin runtime revision and model bytes/SHA-256",
+    "repaired human-verified meeting-clustered KO/EN bakeoff",
+    "CER, term recall, hallucination, latency, heat and memory non-regression",
+    "redistribution and third-party notice review"
+  ]
+}
