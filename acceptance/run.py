@@ -174,8 +174,17 @@ def capture_evidence(root, before):
     evidence = {"capture_sessions": len(sessions)}
     if len(sessions) != 1:
         return evidence
+    session = sessions.pop()
+    pcm = session / "mic.pcm"
     try:
-        record = json.loads((sessions.pop() / "session.json").read_text())
+        if pcm.is_file():
+            size = pcm.stat().st_size
+            if size % 2 == 0:
+                evidence["raw_mic_file_samples"] = size // 2
+    except OSError:
+        pass
+    try:
+        record = json.loads((session / "session.json").read_text())
     except (OSError, ValueError):
         return evidence
     if not isinstance(record, dict):
@@ -224,6 +233,8 @@ def process_start(pid):
 
 def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None, network_cut=False):
     scoreboard = scoreboard_identity is not None
+    if scoreboard:
+        from acceptance.scoreboard import record_confirmation, results_table, score_clip
     process, support = launch(stage, profile, binary, network_cut=network_cut)
     events = queue.Queue()
 
@@ -241,6 +252,7 @@ def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None
     sampled = 0.0
     window_state = {}
     seen = {}
+    confirmed = {}
     drafts = {}
     visible_text = set()
     scores = []
@@ -261,6 +273,8 @@ def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None
                 input_end = float(line.split(INPUT_END, 1)[1])
             if CAPTIONS in line:
                 for row in json.loads(line.split(CAPTIONS, 1)[1]):
+                    if scoreboard:
+                        record_confirmation(confirmed, row)
                     if scoreboard and row["kind"] != "error":
                         visible_text.add(row["text"])
                     if scoreboard and row.get("lineage"):
@@ -313,6 +327,7 @@ def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None
             peak = 0
             window_state = {}
             seen.clear()
+            confirmed.clear()
             drafts.clear()
             visible_text.clear()
             input_end = None
@@ -396,10 +411,9 @@ def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None
                 checks[f"{prefix}/translation"] = target_ok
                 checks[f"{prefix}/terms"] = terms_ok
             if scoreboard:
-                from acceptance.scoreboard import score_clip
-                sources = [(text, stamp) for (kind, lang, text), stamp in seen.items()
+                sources = [(text, stamp) for kind, lang, text, stamp in confirmed.values()
                            if kind == "source" and (lang == source or multilingual)]
-                targets = [(text, stamp) for (kind, lang, text), stamp in seen.items()
+                targets = [(text, stamp) for kind, lang, text, stamp in confirmed.values()
                            if kind == "target" and (lang == target or multilingual)]
                 score = score_clip(
                     clip, sources, targets, drafts,
@@ -411,7 +425,6 @@ def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None
                 scores.append(score)
                 print(json.dumps({"network_cut": network_cut, **score}, ensure_ascii=False), flush=True)
         if scoreboard:
-            from acceptance.scoreboard import results_table
             evidence_complete = all(
                 checks[f"{clip.path.stem}/{check}"] for clip in clips for check in ("input", "snapshot")
             )

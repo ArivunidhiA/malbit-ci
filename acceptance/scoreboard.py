@@ -123,10 +123,21 @@ def build_identity(commit, binary, model_cache):
             name: subprocess.check_output(["/usr/sbin/sysctl", "-n", name], text=True).strip()
             for name in ("hw.model", "hw.memsize", "hw.physicalcpu")
         },
-        "scoring_schema": 3,
+        "scoring_schema": 4,
         "metric_versions": {name: metadata.version(name) for name in ("jiwer", "sacrebleu", "rapidfuzz")},
         **model_cache,
     }
+
+
+def record_confirmation(rows, observation):
+    """Keep the latest confirmed wording and first confirmation time per rendered row."""
+    kind = observation["kind"]
+    if observation["draft"] or kind not in {"source", "target"}:
+        return
+    language, text = observation["language"], observation["text"]
+    key = observation.get("lineage") or (kind, language, text)
+    first_seen = rows[key][3] if key in rows else observation["observedAt"]
+    rows[key] = (kind, language, text, first_seen)
 
 
 def _draft_erasure(drafts):
