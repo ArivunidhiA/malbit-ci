@@ -90,7 +90,9 @@ jobs:
           py=sidecar/.venv312/bin/python
           wheel=third_party/mlx-whisper/0.4.3+malbit.lazytime.1/mlx_whisper-0.4.3+malbit.lazytime.1-py3-none-any.whl
           "$py" scripts/verify_mlx_whisper_wheel.py "$wheel"
-          "$py" -m pip install -r sidecar/requirements.txt "$wheel" pyarrow
+          "$py" -m pip install -r sidecar/requirements.txt "$wheel" \
+            pyarrow==21.0.0 soundfile==0.14.0 jiwer==4.0.0 sacrebleu==2.6.0
+          "$py" -m acceptance.run --help > /dev/null
           "$py" -c 'from huggingface_hub import snapshot_download; snapshot_download("mlx-community/whisper-large-v3-turbo")'
           ollama serve > "$RUNNER_TEMP/ollama-provisioning.log" 2>&1 &
           server=$!
