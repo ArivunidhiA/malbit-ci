@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import wave
 from pathlib import Path
 
 from acceptance.inputs import prepare_inputs
@@ -168,6 +169,34 @@ def normalized(text):
     return "".join(char.lower() for char in text if char.isalnum())
 
 
+def capture_evidence(root, before):
+    sessions = {path for path in root.glob("*") if path.is_dir()} - before
+    evidence = {"capture_sessions": len(sessions)}
+    if len(sessions) != 1:
+        return evidence
+    try:
+        record = json.loads((sessions.pop() / "session.json").read_text())
+    except (OSError, ValueError):
+        return evidence
+    if not isinstance(record, dict):
+        return evidence
+    counts = record.get("channel_sample_counts") or {}
+    artifacts = record.get("artifact_status") or {}
+    faults = record.get("capture_faults")
+    if isinstance(counts, dict) and type(counts.get("mic")) is int and counts["mic"] >= 0:
+        evidence["recorded_mic_samples"] = counts["mic"]
+    if isinstance(artifacts, dict):
+        for stage in ("asr", "mt"):
+            status = artifacts.get(stage)
+            if isinstance(status, dict) and type(status.get("completed")) is int and status["completed"] >= 0:
+                evidence[f"recorded_{stage}_completed"] = status["completed"]
+    if isinstance(faults, list):
+        evidence["capture_fault_count"] = len(faults)
+    if type(record.get("record_complete")) is bool:
+        evidence["record_complete"] = record["record_complete"]
+    return evidence
+
+
 def terms_preserved(text, terms):
     # Units can touch their numeric value and Korean particles. Preserve case
     # and avoid matching a term inside a longer Latin word.
@@ -271,9 +300,16 @@ def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None
         return {path for path in support.rglob("minutes.docx") if path.stat().st_size > 0}
 
     checks = {}
+    session_root = support / "sessions"
     try:
         command("prepare", 45)
         for clip in clips:
+            previous_sessions = {path for path in session_root.glob("*") if path.is_dir()}
+            try:
+                with wave.open(str(clip.path), "rb") as input_wav:
+                    input_samples = input_wav.getnframes()
+            except (OSError, EOFError, wave.Error):
+                input_samples = None
             peak = 0
             window_state = {}
             seen.clear()
@@ -342,10 +378,16 @@ def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None
             prefix = clip.path.stem
             checks[f"{prefix}/input"] = input_end is not None
             checks[f"{prefix}/snapshot"] = snapshot_ok
+            capture = {"input_samples": input_samples, **capture_evidence(session_root, previous_sessions)}
             if not multilingual:
                 print(json.dumps({
                     "clip": prefix, "source": source_ok, "translation": target_ok,
                     "terms": terms_ok,
+                    "input_completed": checks[f"{prefix}/input"],
+                    "snapshot": snapshot_ok,
+                    "visible_source_rows": len(sources),
+                    "visible_translation_rows": len(targets),
+                    "capture_at_stop": capture,
                     "peak_process_tree_kib": peak,
                     "caption_seconds": None if not sources or input_end is None else (sources[0][1] - input_end) / 1000,
                     "translation_seconds": None if not targets or input_end is None else (targets[0][1] - input_end) / 1000,
@@ -365,6 +407,7 @@ def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None
                 )
                 if clip.kind == "noise":
                     checks[f"{prefix}/quiet"] = not score["unexpected_caption"]
+                score["capture_at_stop"] = capture
                 scores.append(score)
                 print(json.dumps({"network_cut": network_cut, **score}, ensure_ascii=False), flush=True)
         if scoreboard:
