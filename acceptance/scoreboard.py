@@ -7,6 +7,7 @@ import platform
 import random
 import re
 import subprocess
+import tempfile
 import unicodedata
 from importlib import metadata
 from itertools import pairwise
@@ -24,6 +25,7 @@ ASR_FILES = {
     "weights.safetensors": ("951ed3fc1203e6a62467abb2144a96ce7eafca8fa77e3704fdb8635ff3e7f8a6", 1613977612),
 }
 TRANSLATION_MANIFEST = "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+TRANSLATION_MANIFEST_PATH = "manifests/registry.ollama.ai/library/qwen3/8b"
 
 
 def _normalized(text):
@@ -43,6 +45,29 @@ def _verify_model_blob(path, digest, *, size):
     return digest
 
 
+def _verify_translation_blobs(cache, manifest):
+    if hashlib.sha256(manifest).hexdigest() != TRANSLATION_MANIFEST:
+        raise ValueError("unexpected Qwen manifest digest for the scoreboard")
+    document = json.loads(manifest)
+    blobs = set()
+    for entry in (document["config"], *document["layers"]):
+        digest = entry["digest"].removeprefix("sha256:")
+        blobs.add(_verify_model_blob(cache / "blobs" / f"sha256-{digest}", digest, size=entry["size"]))
+    return sorted(blobs)
+
+
+def install_translation_manifest(home, manifest):
+    """Install exact pinned bytes after provisioning and validating the runner's blobs."""
+    cache = home / ".ollama/models"
+    _verify_translation_blobs(cache, manifest)
+    path = cache / TRANSLATION_MANIFEST_PATH
+    if path.read_bytes() != manifest:
+        with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+            staged = Path(directory) / path.name
+            staged.write_bytes(manifest)
+            staged.replace(path)
+
+
 def verify_model_cache(home):
     """Check the exact public model artifacts used by the baseline replay."""
     asr = home / ".cache/huggingface/hub/models--mlx-community--whisper-large-v3-turbo"
@@ -54,21 +79,14 @@ def verify_model_cache(home):
         for name, (digest, size) in ASR_FILES.items()
     }
     mt = home / ".ollama/models"
-    manifest = (mt / "manifests/registry.ollama.ai/library/qwen3/8b").read_bytes()
-    if hashlib.sha256(manifest).hexdigest() != TRANSLATION_MANIFEST:
-        raise ValueError("unexpected Qwen manifest digest for the scoreboard")
-    document = json.loads(manifest)
-    blobs = set()
-    for entry in (document["config"], *document["layers"]):
-        digest = entry["digest"].removeprefix("sha256:")
-        blobs.add(_verify_model_blob(mt / "blobs" / f"sha256-{digest}", digest, size=entry["size"]))
+    blobs = _verify_translation_blobs(mt, (mt / TRANSLATION_MANIFEST_PATH).read_bytes())
     return {
         "asr_cache_model": "mlx-community/whisper-large-v3-turbo",
         "asr_cache_revision": revision,
         "asr_cache_files_sha256": files,
         "translation_cache_model": "qwen3:8b",
         "translation_cache_manifest_sha256": TRANSLATION_MANIFEST,
-        "translation_cache_blob_sha256": sorted(blobs),
+        "translation_cache_blob_sha256": blobs,
     }
 
 

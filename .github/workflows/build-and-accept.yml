@@ -156,6 +156,13 @@ jobs:
           for attempt in {1..60}; do
             if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
               ollama pull qwen3:8b
+              kill "$server"
+              wait "$server" || true
+              trap - EXIT
+              manifest="$RUNNER_TEMP/qwen3-8b-manifest.json"
+              curl --fail --silent --show-error --location --proto '=https' --max-time 30 \
+                https://registry.ollama.ai/v2/library/qwen3/manifests/8b -o "$manifest"
+              "$py" -c 'import sys; from pathlib import Path; from acceptance.scoreboard import install_translation_manifest; install_translation_manifest(Path.home(), Path(sys.argv[1]).read_bytes())' "$manifest"
               exit
             fi
             sleep 1
