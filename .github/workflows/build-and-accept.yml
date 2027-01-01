@@ -109,4 +109,42 @@ jobs:
         shell: bash
         run: |
           unset MALBIT_EVAL_MOCK
-          scripts/accept
+          set +e
+          scripts/accept 2>&1 | tee "$RUNNER_TEMP/acceptance-console.log"
+          result=${PIPESTATUS[0]}
+          if [[ "$RUNNER_OS" == "macOS" && "$result" != 0 ]]; then
+            python - "$RUNNER_TEMP/acceptance-console.log" <<'PYTHON'
+          import json
+          from pathlib import Path
+          import sys
+          import tempfile
+
+          roots = [line.removeprefix("acceptance evidence: ").strip()
+                   for line in Path(sys.argv[1]).read_text().splitlines()
+                   if line.startswith("acceptance evidence: ")]
+          for root in roots:
+              location = Path(root).resolve()
+              if not location.is_relative_to(Path(tempfile.gettempdir()).resolve()):
+                  continue
+              log = location / "app.log"
+              if not log.is_file():
+                  continue
+              events = log.read_text(errors="replace").splitlines()
+              windows = []
+              for event in events:
+                  if event.startswith("MALBIT_CAPTION_WINDOW="):
+                      state = json.loads(event.partition("=")[2])
+                      windows.append({key: state.get(key) for key in
+                                      ("visibility", "captionWindow", "button", "elements")})
+              print(json.dumps({
+                  "caption_windows": windows[-10:],
+                  "accepted_controls": events.count("MALBIT_ACCEPTANCE_CONTROL=true"),
+                  "rejected_controls": events.count("MALBIT_ACCEPTANCE_CONTROL=false"),
+                  "recognizer_ready": any("[stt] Model ready" in event for event in events),
+                  "translation_ready": any("[sidecar] translation warm" in event for event in events),
+                  "sidecar_connections": sum("[sidecar] Client connected" in event for event in events),
+                  "input_completed": any("MALBIT_ACCEPTANCE_INPUT_END_MS=" in event for event in events),
+              }))
+          PYTHON
+          fi
+          exit "$result"
