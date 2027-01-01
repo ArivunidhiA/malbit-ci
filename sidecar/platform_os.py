@@ -137,6 +137,28 @@ def available_memory_bytes() -> int | None:
     return None
 
 
+def _macos_backup_exclusion_persisted(path: Path) -> bool:
+    import plistlib
+
+    path = path.absolute()
+    try:
+        marker = subprocess.check_output(
+            ["/usr/bin/xattr", "-px", "com.apple.metadata:com_apple_backup_excludeItem", str(path)],
+            stderr=subprocess.DEVNULL, timeout=3,
+        )
+        raw = bytes.fromhex(marker.decode("ascii"))
+        # tmutil can report inherited exclusion. Require the directory's own
+        # marker in the format written by CoreFoundation as well.
+        if not raw.startswith(b"bplist00") or plistlib.loads(raw) != "com.apple.backupd":
+            return False
+        status = subprocess.check_output(
+            ["/usr/bin/tmutil", "isexcluded", str(path)], stderr=subprocess.DEVNULL, timeout=3,
+        )
+        return status.startswith(b"[Excluded]")
+    except (OSError, ValueError, plistlib.InvalidFileException, subprocess.SubprocessError):
+        return False
+
+
 def _exclude_from_macos_backup(path: Path) -> None:
     """Set and read back the OS backup exclusion resource property."""
     import os
@@ -163,8 +185,11 @@ def _exclude_from_macos_backup(path: Path) -> None:
         # A fresh URL forces the read to the backing store, not the set cache.
         core.CFRelease(url)
         url = core.CFURLCreateFromFileSystemRepresentation(None, encoded, len(encoded), True)
-        if (not url or not core.CFURLCopyResourcePropertyForKey(url, key, ctypes.byref(value), None)
-                or not value.value or not core.CFEqual(value, truth)):
+        verified = (url and core.CFURLCopyResourcePropertyForKey(url, key, ctypes.byref(value), None)
+                    and value.value and core.CFEqual(value, truth))
+        # On some sandboxed hosts the property API misreports a successful set.
+        # Verify both independent on-disk evidence and Time Machine's decision.
+        if not verified and not _macos_backup_exclusion_persisted(path):
             raise OSError('private data root backup exclusion was not persisted')
     finally:
         if value.value:

@@ -51,83 +51,43 @@ jobs:
           import subprocess
           import sys
 
-          workspace = Path(sys.argv[1]).resolve()
           root = Path.cwd()
           owner_home = Path.home()
+          profile = Path(sys.argv[1]).resolve() / "privacy-probe" / "profile"
+          home, temporary, support = (profile / part for part in ("home", "tmp", "support"))
+          for path in (home, temporary, support):
+              path.mkdir(mode=0o700, parents=True)
+          probe = profile / "sandbox-probe"
+          probe.touch()
+          protected = [owner_home / "Library/Application Support",
+                       *(root / part for part in ("recordings", "review", ".context", "glossary"))]
+          policy = ["(version 1)(allow default)",
+                    f"(deny file-read-data (literal {json.dumps(str(probe))}))"]
+          policy.extend(f"(deny file-read* file-write* (subpath {json.dumps(str(path))}))"
+                        for path in protected)
+          for relative in (".cache/huggingface", ".ollama/models"):
+              cache = json.dumps(str((owner_home / relative).resolve()))
+              policy.append(f"(deny file-write* (subpath {cache}))")
+          env = dict(HOME=str(home), CFFIXED_USER_HOME=str(home), TMPDIR=str(temporary),
+                     MALBIT_APPLICATION_SUPPORT_DIR=str(support),
+                     MALBIT_CONFIG_PATH=str(support / "config.json"),
+                     PATH=os.defpath + ":/opt/homebrew/bin")
           code = (
               "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
               "from platform_os import ensure_private_data_root; "
               "ensure_private_data_root(Path(sys.argv[2]).resolve())"
           )
-          def check_storage(name, command, env=None):
-              try:
-                  result = subprocess.run(command, env=env, capture_output=True, timeout=15)
-              except subprocess.TimeoutExpired:
-                  print(json.dumps({"storage_probe": name, "passed": False, "timed_out": True}), flush=True)
-                  return False
-              passed = result.returncode == 0
-              print(json.dumps({"storage_probe": name, "passed": passed,
-                                "backup_readback_failed": b"backup exclusion was not persisted" in result.stderr}),
-                    flush=True)
-              return passed
-
-          def check_disk_exclusion(name, sandbox, support, env):
-              try:
-                  result = subprocess.run([*sandbox, "/usr/bin/tmutil", "isexcluded", str(support)],
-                                          env=env, capture_output=True, timeout=15)
-                  excluded = result.returncode == 0 and result.stdout.startswith(b"[Excluded]")
-                  marker = subprocess.run(
-                      [*sandbox, "/usr/bin/xattr", "-p", "com.apple.metadata:com_apple_backup_excludeItem",
-                       str(support)], env=env, capture_output=True, timeout=15,
-                  ).returncode == 0
-              except subprocess.TimeoutExpired:
-                  excluded = marker = False
-              print(json.dumps({"storage_disk_probe": name, "tmutil_excluded": excluded,
-                                "explicit_marker_present": marker}), flush=True)
-
-          for name, isolated, sandbox_kind, premarked in (
-              ("host", False, None, False),
-              ("isolated-environment", True, None, False),
-              ("minimal-sandbox", True, "minimal", False),
-              ("sandbox", False, "full", False),
-              ("isolated-sandbox", True, "full", False),
-              ("premarked-isolated-sandbox", True, "full", True),
-          ):
-              profile = workspace / name / "profile"
-              home, temporary, support = (profile / part for part in ("home", "tmp", "support"))
-              for path in (home, temporary, support):
-                  path.mkdir(mode=0o700, parents=True)
-              probe = profile / "sandbox-probe"
-              probe.touch()
-              protected = [owner_home / "Library/Application Support",
-                           *(root / part for part in ("recordings", "review", ".context", "glossary"))]
-              policy = ["(version 1)(allow default)",
-                        f"(deny file-read-data (literal {json.dumps(str(probe))}))"]
-              policy.extend(f"(deny file-read* file-write* (subpath {json.dumps(str(path))}))"
-                            for path in protected)
-              for relative in (".cache/huggingface", ".ollama/models"):
-                  cache = json.dumps(str((owner_home / relative).resolve()))
-                  policy.append(f"(deny file-write* (subpath {cache}))")
-              env = dict(HOME=str(home), CFFIXED_USER_HOME=str(home), TMPDIR=str(temporary),
-                         MALBIT_APPLICATION_SUPPORT_DIR=str(support),
-                         MALBIT_CONFIG_PATH=str(support / "config.json"),
-                         PATH=os.defpath + ":/opt/homebrew/bin") if isolated else None
-              command = [sys.executable, "-IB", "-c", code, str(root / "sidecar"), str(support)]
-              sandbox = ["/usr/bin/sandbox-exec", "-p", "".join(policy)] if sandbox_kind else []
-              if sandbox_kind == "minimal":
-                  sandbox[-1] = policy[0]
-              if premarked:
-                  check_storage("host-premark", command)
-              if sandbox_kind:
-                  check_disk_exclusion(f"{name}-before", sandbox, support, env)
-              passed = check_storage(name, [*sandbox, *command], env)
-              if sandbox_kind:
-                  check_disk_exclusion(f"{name}-after", sandbox, support, env)
-                  check_disk_exclusion(f"{name}-after-host", [], support, None)
-              if name == "isolated-sandbox":
-                  isolated_passed = passed
-          if not isolated_passed:
+          try:
+              result = subprocess.run(
+                  ["/usr/bin/sandbox-exec", "-p", "".join(policy), sys.executable,
+                   "-IB", "-c", code, str(root / "sidecar"), str(support)],
+                  env=env, capture_output=True, timeout=15,
+              )
+          except subprocess.TimeoutExpired:
+              raise SystemExit("Isolated macOS replay workspace verification timed out.") from None
+          if result.returncode:
               raise SystemExit("Isolated macOS replay workspace is not ready.")
+          print("Verified persistent backup exclusion in the isolated macOS replay workspace.")
           PYTHON
           echo "MALBIT_CI_REPLAY_TMP=$replay_tmp" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
