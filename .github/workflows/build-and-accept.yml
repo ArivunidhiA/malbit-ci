@@ -115,6 +115,7 @@ jobs:
           if [[ "$RUNNER_OS" == "macOS" && "$result" != 0 ]]; then
             python - "$RUNNER_TEMP/acceptance-console.log" <<'PYTHON'
           import json
+          import re
           from pathlib import Path
           import sys
           import tempfile
@@ -143,6 +144,16 @@ jobs:
                   "recognizer_ready": any("[stt] Model ready" in event for event in events),
                   "translation_ready": any("[sidecar] translation warm" in event for event in events),
                   "sidecar_connections": sum("[sidecar] Client connected" in event for event in events),
+                  "sidecar_spawned": any(event.startswith("[tauri] sidecar spawned") for event in events),
+                  "sidecar_exited": any(event.startswith("[tauri] sidecar exited") for event in events),
+                  "sidecar_generation_refused": any(event.startswith("[tauri] refusing sidecar with invalid generation layout") for event in events),
+                  "sidecar_tooling_missing": any(event.startswith("[tauri] sidecar not found in ") for event in events),
+                  "sidecar_spawn_failed": any(event.startswith("[tauri] failed to spawn sidecar") for event in events),
+                  "sidecar_listener_started": any(event.startswith("[sidecar] Server running") for event in events),
+                  "python_failure_classes": sorted({
+                      match.group(1) for event in events
+                      if (match := re.match(r"^(ImportError|ModuleNotFoundError|FileNotFoundError|PermissionError|ValueError|RuntimeError|OSError):", event))
+                  }),
                   "input_completed": any("MALBIT_ACCEPTANCE_INPUT_END_MS=" in event for event in events),
               }))
           PYTHON
