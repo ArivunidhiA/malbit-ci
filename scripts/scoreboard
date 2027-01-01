@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+unset MALBIT_EVAL_MOCK
+if [[ "${1:-}" == "--compare" || "${1:-}" == "--prepare-long" ]]; then
+    module=acceptance.scoreboard
+    if [[ "$1" == "--prepare-long" ]]; then
+        module=acceptance.long_input
+    fi
+    shift
+    python=python3
+    if [[ -x sidecar/.venv312/bin/python ]]; then
+        python=sidecar/.venv312/bin/python
+    fi
+    exec "${MALBIT_ACCEPT_PYTHON:-$python}" -m "$module" "$@"
+fi
+exec scripts/accept --scoreboard --repeat 2 "$@"

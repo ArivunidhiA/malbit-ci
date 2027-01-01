@@ -24,12 +24,28 @@ class InputClip:
     direction: str
     source: str
     terms: tuple[str, ...]
+    translation_reference: str = ""
+    kind: str = "speech"
+    pier_reference: str = ""
+    loanwords: tuple[tuple[str, str], ...] = ()
 
 
-def prepare_inputs(directory: Path) -> list[InputClip]:
+def convert_replay_wav(source: Path | bytes, destination: Path) -> None:
+    input_file = "pipe:0" if isinstance(source, bytes) else str(source)
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", input_file,
+         "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(destination)],
+        input=source if isinstance(source, bytes) else None,
+        check=True,
+    )
+
+
+def prepare_inputs(
+    directory: Path, *, public_only: bool = False, full_fleurs: bool = False,
+) -> list[InputClip]:
     manifest = build_manifest()
     cases = {case["case_id"]: case for case in manifest["cases"]}
-    public_cases = [cases[case_id] for case_id in FLEURS_CASES]
+    public_cases = manifest["cases"] if full_fleurs else [cases[case_id] for case_id in FLEURS_CASES]
     resolve_audio = ParquetAudioResolver({"cases": public_cases})
     clips = []
     for case in public_cases:
@@ -46,8 +62,10 @@ def prepare_inputs(directory: Path) -> list[InputClip]:
         soundfile.write(
             path, samples, case["audio"]["sample_rate_hz"], subtype="PCM_16",
         )
-        clips.append(InputClip(path, case["direction"], case["source_text"], ()))
+        clips.append(InputClip(path, case["direction"], case["source_text"], (), case["reference_text"]))
 
+    if public_only:
+        return clips
     fixtures = json.loads((ROOT / "eval/fixtures/public_smoke_12.json").read_text(encoding="utf-8"))
     rows = {row["id"]: row for row in fixtures}
     with tempfile.TemporaryDirectory(dir=directory) as scratch:
@@ -59,11 +77,7 @@ def prepare_inputs(directory: Path) -> list[InputClip]:
                 ["/usr/bin/say", "-v", "Fred", "-o", str(speech), row["transcript"]],
                 check=True,
             )
-            subprocess.run(
-                ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(speech),
-                 "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(path)],
-                check=True,
-            )
+            convert_replay_wav(speech, path)
             if soundfile.info(path).frames == 0:
                 raise ValueError(f"{case_id}: speech synthesis produced an empty recording")
             clips.append(InputClip(path, row["direction"], row["transcript"], tuple(row["required_words"])))

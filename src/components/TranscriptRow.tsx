@@ -194,6 +194,7 @@ export const TranscriptRowBody = forwardRef<HTMLDivElement, TranscriptRowProps>(
   // mid-sentence — the user wants THAT number, not the whole line.
   const sourceLine = (
     <p
+      data-caption-track="source"
       data-caption-line={chunk.draft ? "draft" : "source"}
       lang={sourceMixed ? undefined : chunk.language}
       className={`${sourceIsPrimary ? primarySize : secondarySize} select-text leading-[1.5] break-words ${
@@ -211,6 +212,8 @@ export const TranscriptRowBody = forwardRef<HTMLDivElement, TranscriptRowProps>(
     // V22: draft translation — dimmed, "~" prefix instead of a flag, so
     // the room reads it as provisional until the real line lands.
     <p
+      data-caption-track="target"
+      data-caption-line="draft"
       lang={target}
       className={`${order === "target-first" ? primarySize : secondarySize} select-text text-white/70 leading-[1.5] break-words`}
     >
@@ -229,6 +232,7 @@ export const TranscriptRowBody = forwardRef<HTMLDivElement, TranscriptRowProps>(
   ) : chunk.translation ? (
     <p
       ref={translationRef}
+      data-caption-track="target"
       data-caption-line={chunk.pending || chunk.incompleteClause ? "draft" : "target"}
       lang={target}
       data-provisional={chunk.incompleteClause ? "true" : undefined}

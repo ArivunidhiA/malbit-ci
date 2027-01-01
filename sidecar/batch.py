@@ -43,6 +43,10 @@ class IncompleteReplay(RuntimeError):
     """A replay exited its pipeline without a complete durable record."""
 
 
+class InvalidRtfxMode(ValueError):
+    """The replay settings cannot produce a comparable RTFx result."""
+
+
 def _require_complete_replay(output_dir: str | None) -> None:
     if not output_dir:
         raise IncompleteReplay("batch replay did not publish a session")
@@ -165,7 +169,14 @@ def _drain_loop_busy(pipeline, server) -> bool:
     )
 
 
-async def run(path: str, engine: str, realtime: bool = False, *, warm_model: bool = False):
+async def run(
+    path: str, engine: str, realtime: bool = False, *,
+    warm_model: bool = False, report_rtfx: bool = False,
+):
+    if report_rtfx and (not warm_model or realtime or engine == "mock"):
+        raise InvalidRtfxMode(
+            "--report-rtfx requires --warm-model, a real engine, and unpaced replay"
+        )
     print(f"[batch] decoding {path} ...", flush=True)
     audio = _decode_audio(path)
     dur = len(audio) / SAMPLE_RATE
@@ -186,6 +197,7 @@ async def run(path: str, engine: str, realtime: bool = False, *, warm_model: boo
         print(f"[batch] translation warmup: {time.monotonic() - warmup_started:.2f}s", flush=True)
 
     trailing_silence = np.zeros(int(SAMPLE_RATE * 0.8), dtype=np.float32)
+    rtfx_started = time.monotonic() if report_rtfx else None
     pipeline.start(replay_pcm_samples=len(audio) + len(trailing_silence))
     CHUNK = 4096  # 256 ms, same as the live AudioWorklet frame
     qmax = pipeline.audio_q.maxsize or 64
@@ -259,6 +271,16 @@ async def run(path: str, engine: str, realtime: bool = False, *, warm_model: boo
     if not drained_idle:
         raise TimeoutError("batch replay did not finish draining")
     _require_complete_replay(out_dir)
+    if rtfx_started is not None:
+        elapsed = time.monotonic() - rtfx_started
+        report = {
+            "measurement_surface": "translation-prewarmed batch pipeline",
+            "engine": engine,
+            "audio_seconds": dur,
+            "processing_seconds": elapsed,
+            "rtfx": dur / elapsed,
+        }
+        print(f"MALBIT_BATCH_RTFX={json.dumps(report)}", flush=True)
     print("[batch] done.", flush=True)
 
 
@@ -274,10 +296,15 @@ def cli():
                          "profile are meaningful (default: fast-feed for quality runs)")
     ap.add_argument("--warm-model", action="store_true",
                     help="require the production translation warmup before feeding audio")
+    ap.add_argument("--report-rtfx", action="store_true",
+                    help="report batch RTFx after verifying a complete replay record")
     args = ap.parse_args()
     engine = args.engine
     try:
-        asyncio.run(run(args.audio, engine, realtime=args.realtime, warm_model=args.warm_model))
+        asyncio.run(run(args.audio, engine, realtime=args.realtime, warm_model=args.warm_model,
+                        report_rtfx=args.report_rtfx))
+    except InvalidRtfxMode as exc:
+        ap.error(str(exc))
     except (TimeoutError, IncompleteReplay) as exc:
         print(f"[batch] {exc}", file=sys.stderr, flush=True)
         raise SystemExit(1) from None

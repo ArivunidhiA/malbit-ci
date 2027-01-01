@@ -12,7 +12,7 @@
   const rows = [];
   if (document.visibilityState === "visible" && viewport) {
     const bounds = viewport.getBoundingClientRect();
-    for (const line of viewport.querySelectorAll("p[lang]")) {
+    for (const line of viewport.querySelectorAll("p[lang], p[data-caption-track]")) {
       const style = getComputedStyle(line);
       if (style.visibility !== "visible" || Number(style.opacity) === 0) continue;
       const range = document.createRange();
@@ -29,11 +29,21 @@
         )),
       );
       const text = line.innerText.trim();
-      if (visible && text) rows.push({
+      if (!visible || !text) continue;
+      const parent = line.closest("[data-chunk-id]");
+      const track = line.dataset.captionTrack;
+      let lineage = null;
+      if (parent && track) {
+        const state = globalThis.__malbitAcceptanceTracks ??= { ids: new WeakMap(), next: 0 };
+        if (!state.ids.has(parent)) state.ids.set(parent, ++state.next);
+        lineage = `${state.ids.get(parent)}:${track}`;
+      }
+      rows.push({
         text,
-        language: line.lang,
+        language: line.lang || "und",
         kind: line.dataset.captionLine ?? "draft",
         draft: line.getAttribute("role") === "status",
+        lineage,
         observedAt: performance.timeOrigin + performance.now(),
       });
     }

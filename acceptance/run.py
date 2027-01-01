@@ -70,7 +70,21 @@ def stage_silero(source_root, staged_sidecar):
     verify_known_model(str(output))
 
 
-def launch(stage, profile, binary):
+NETWORK_CUT = '(deny network-outbound)(allow network-outbound (remote ip "localhost:*"))'
+
+
+def verify_replay_storage(sandbox, python, sidecar, support, env):
+    subprocess.run(
+        [*sandbox, str(python), "-IB", "-c",
+         "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+         "from platform_os import ensure_private_data_root; "
+         "ensure_private_data_root(Path(sys.argv[2]).resolve())",
+         str(sidecar), str(support)],
+        cwd=sidecar, env=env, check=True, timeout=15,
+    )
+
+
+def launch(stage, profile, binary, *, network_cut=False):
     support = profile / "support"
     home = profile / "home"
     for name in (support, home, profile / "tmp", stage / "sidecar", stage / "glossary"):
@@ -102,10 +116,11 @@ def launch(stage, profile, binary):
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.symlink_to(source, target_is_directory=True)
     config = support / "config.json"
-    config.write_text(json.dumps({
-        "MALBIT_SIDECAR_DIR": str(stage / "sidecar"),
-        "MALBIT_AUTO_SUMMARY": "1",
-    }))
+    env = dict(
+        HOME=str(home), CFFIXED_USER_HOME=str(home), TMPDIR=str(profile / "tmp"),
+        MALBIT_APPLICATION_SUPPORT_DIR=str(support), MALBIT_CONFIG_PATH=str(config),
+        PATH=os.defpath + ":/opt/homebrew/bin",
+    )
     protected = [
         owner_home / "Library/Application Support", ROOT / "recordings",
         ROOT / "review", ROOT / ".context", ROOT / "glossary",
@@ -116,15 +131,34 @@ def launch(stage, profile, binary):
                     for path in protected)
     policies.extend(f"(deny file-write* (subpath {json.dumps(str(path.resolve()))}))"
                     for _, path in caches)
+    if network_cut:
+        policies.append(NETWORK_CUT)
+        subprocess.run(
+            ["/usr/bin/sandbox-exec", "-p", "".join(policies), "/usr/bin/python3", "-c",
+             "import errno, socket\n"
+             "with socket.socket() as probe:\n"
+             "    probe.settimeout(2)\n"
+             "    result = probe.connect_ex(('192.0.2.1', 443))\n"
+             "    if result not in (errno.EPERM, errno.EACCES):\n"
+             "        raise RuntimeError(f'external socket policy was not enforced: {result}')\n"
+             "with socket.socket() as local:\n"
+             "    local.bind(('127.0.0.1', 0))\n"
+             "    local.listen()\n"
+             "    socket.create_connection(local.getsockname(), timeout=2).close()\n"],
+            check=True,
+        )
+    sandbox = ["/usr/bin/sandbox-exec", "-p", "".join(policies)]
+    sidecar = stage / "sidecar"
+    verify_replay_storage(sandbox, sidecar / ".venv312/bin/python", sidecar, support, env)
+    print("Verified backup exclusion in the isolated replay profile.", flush=True)
+    config.write_text(json.dumps({
+        "MALBIT_SIDECAR_DIR": str(sidecar),
+        "MALBIT_AUTO_SUMMARY": "1",
+    }))
     process = subprocess.Popen(
-        ["/usr/bin/sandbox-exec", "-p", "".join(policies), str(binary),
+        [*sandbox, str(binary),
          "--isolate-owner-data", "--observe-caption-window"],
-        cwd=stage,
-        env=dict(
-            HOME=str(home), CFFIXED_USER_HOME=str(home), TMPDIR=str(profile / "tmp"),
-            MALBIT_APPLICATION_SUPPORT_DIR=str(support), MALBIT_CONFIG_PATH=str(config),
-            PATH=os.defpath + ":/opt/homebrew/bin",
-        ),
+        cwd=stage, env=env,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True,
     )
     return process, support
@@ -159,8 +193,9 @@ def process_start(pid):
     return result.stdout.strip()
 
 
-def run(stage, profile, binary, clips, expectations):
-    process, support = launch(stage, profile, binary)
+def run(stage, profile, binary, clips, expectations, *, scoreboard_identity=None, network_cut=False):
+    scoreboard = scoreboard_identity is not None
+    process, support = launch(stage, profile, binary, network_cut=network_cut)
     events = queue.Queue()
 
     def collect():
@@ -177,6 +212,9 @@ def run(stage, profile, binary, clips, expectations):
     sampled = 0.0
     window_state = {}
     seen = {}
+    drafts = {}
+    visible_text = set()
+    scores = []
     input_end = None
 
     def receive(deadline):
@@ -194,6 +232,13 @@ def run(stage, profile, binary, clips, expectations):
                 input_end = float(line.split(INPUT_END, 1)[1])
             if CAPTIONS in line:
                 for row in json.loads(line.split(CAPTIONS, 1)[1]):
+                    if scoreboard and row["kind"] != "error":
+                        visible_text.add(row["text"])
+                    if scoreboard and row.get("lineage"):
+                        revisions = drafts.setdefault(row["lineage"], [])
+                        observation = (row["text"], row["draft"] or row["kind"] == "draft")
+                        if not revisions or revisions[-1] != observation:
+                            revisions.append(observation)
                     if not row["draft"]:
                         seen.setdefault((row["kind"], row["language"], row["text"]), row["observedAt"])
             return line
@@ -232,6 +277,8 @@ def run(stage, profile, binary, clips, expectations):
             peak = 0
             window_state = {}
             seen.clear()
+            drafts.clear()
+            visible_text.clear()
             input_end = None
             while not events.empty():
                 events.get_nowait()
@@ -250,8 +297,10 @@ def run(stage, profile, binary, clips, expectations):
             else:
                 raise RuntimeError("caption window never entered recording")
             source, target = clip.direction.split("-")
+            multilingual = scoreboard and clip.kind != "speech"
             deadline = time.monotonic() + 100
             next_reveal = 0.0
+            observation_end = None
             while time.monotonic() < deadline:
                 receive(deadline)
                 if (window_state.get("visibility") == "hidden"
@@ -261,15 +310,21 @@ def run(stage, profile, binary, clips, expectations):
                     command("reveal", min(2, max(0, deadline - time.monotonic())), required=False)
                     next_reveal = time.monotonic() + 2
                 sources = [(text, stamp) for (kind, lang, text), stamp in seen.items()
-                           if kind == "source" and lang == source]
+                           if kind == "source" and (lang == source or multilingual)]
                 targets = [(text, stamp) for (kind, lang, text), stamp in seen.items()
-                           if kind == "target" and lang == target]
+                           if kind == "target" and (lang == target or multilingual)]
                 source_ok = normalized(clip.source) in normalized(" ".join(text for text, _ in sources))
                 text = " ".join(text for text, _ in targets)
                 target_ok = bool(re.search(r"[가-힣]" if target == "ko" else r"[A-Za-z]", text))
                 terms_ok = terms_preserved(text, expectations.get(clip.path.stem, clip.terms))
-                if input_end is not None and source_ok and target_ok and terms_ok:
-                    break
+                if input_end is not None:
+                    if scoreboard:
+                        if observation_end is None:
+                            observation_end = time.monotonic() + 12
+                        if time.monotonic() >= observation_end:
+                            break
+                    elif source_ok and target_ok and terms_ok:
+                        break
             try:
                 command("snapshot", 10)
                 (support / "acceptance.tiff").replace(stage / f"{clip.path.stem}.tiff")
@@ -284,26 +339,53 @@ def run(stage, profile, binary, clips, expectations):
                 receive(deadline)
             if window_state.get("button"):
                 raise RuntimeError("caption window remained in recording after Stop")
-            print(json.dumps({
-                "clip": clip.path.stem, "source": source_ok, "translation": target_ok,
-                "terms": terms_ok,
-                "peak_process_tree_kib": peak,
-                "caption_seconds": None if not sources or input_end is None else (sources[0][1] - input_end) / 1000,
-                "translation_seconds": None if not targets or input_end is None else (targets[0][1] - input_end) / 1000,
-            }), flush=True)
-            checks.update({
-                f"{clip.path.stem}/{name}": passed
-                for name, passed in (
-                    ("source", source_ok), ("translation", target_ok), ("terms", terms_ok),
-                    ("input", input_end is not None), ("snapshot", snapshot_ok),
+            prefix = clip.path.stem
+            checks[f"{prefix}/input"] = input_end is not None
+            checks[f"{prefix}/snapshot"] = snapshot_ok
+            if not multilingual:
+                print(json.dumps({
+                    "clip": prefix, "source": source_ok, "translation": target_ok,
+                    "terms": terms_ok,
+                    "peak_process_tree_kib": peak,
+                    "caption_seconds": None if not sources or input_end is None else (sources[0][1] - input_end) / 1000,
+                    "translation_seconds": None if not targets or input_end is None else (targets[0][1] - input_end) / 1000,
+                }), flush=True)
+                checks[f"{prefix}/source"] = source_ok
+                checks[f"{prefix}/translation"] = target_ok
+                checks[f"{prefix}/terms"] = terms_ok
+            if scoreboard:
+                from acceptance.scoreboard import score_clip
+                sources = [(text, stamp) for (kind, lang, text), stamp in seen.items()
+                           if kind == "source" and (lang == source or multilingual)]
+                targets = [(text, stamp) for (kind, lang, text), stamp in seen.items()
+                           if kind == "target" and (lang == target or multilingual)]
+                score = score_clip(
+                    clip, sources, targets, drafts,
+                    input_end=input_end, peak_kib=peak, visible_text=visible_text,
                 )
-            })
-        deadline = time.monotonic() + 120
-        while not minutes() and time.monotonic() < deadline:
-            receive(deadline)
-        minutes_ok = bool(minutes())
-        print(json.dumps({"minutes": minutes_ok}), flush=True)
-        checks["minutes"] = minutes_ok
+                if clip.kind == "noise":
+                    checks[f"{prefix}/quiet"] = not score["unexpected_caption"]
+                scores.append(score)
+                print(json.dumps({"network_cut": network_cut, **score}, ensure_ascii=False), flush=True)
+        if scoreboard:
+            from acceptance.scoreboard import results_table
+            evidence_complete = all(
+                checks[f"{clip.path.stem}/{check}"] for clip in clips for check in ("input", "snapshot")
+            )
+            (stage / "scoreboard.json").write_text(json.dumps(
+                {**scoreboard_identity, "network_cut": network_cut, "clips": scores,
+                 "evidence_complete": evidence_complete}, indent=2, ensure_ascii=False,
+            ) + "\n", encoding="utf-8")
+            table = results_table(scores)
+            (stage / "scoreboard.md").write_text(table, encoding="utf-8")
+            print(table, flush=True)
+        else:
+            deadline = time.monotonic() + 120
+            while not minutes() and time.monotonic() < deadline:
+                receive(deadline)
+            minutes_ok = bool(minutes())
+            print(json.dumps({"minutes": minutes_ok}), flush=True)
+            checks["minutes"] = minutes_ok
         return checks
     finally:
         owned = {pid: process_start(pid) for pid in process_tree(process.pid) if pid != process.pid}
@@ -331,18 +413,45 @@ def main():
     parser.add_argument("--compare-baseline", type=Path,
                         help="Fail the cleanup gate only if a previously passing check now fails")
     parser.add_argument("--allow-dirty", action="store_true", help="Run exploratory checks without a commit baseline")
+    parser.add_argument(
+        "--scoreboard", action="store_true",
+        help="Measure public FLEURS clips. One run is online only. Two include a network-restricted trial.",
+    )
+    parser.add_argument("--fleurs-only", action="store_true", help="Limit scoreboard diagnostics to the two FLEURS clips")
+    parser.add_argument(
+        "--full-pinned-speech", action="store_true",
+        help="Replay the full pinned FLEURS control and HiKE test shard instead of smoke samples",
+    )
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error("--repeat must be positive")
+    if args.scoreboard and (args.repeat > 2 or args.clip or args.compare_baseline or args.expected_terms):
+        parser.error("the scoreboard requires one or two runs with the frozen public audio")
+    if args.fleurs_only and not args.scoreboard:
+        parser.error("--fleurs-only applies only to the scoreboard")
+    if args.full_pinned_speech and (not args.scoreboard or args.fleurs_only):
+        parser.error("--full-pinned-speech requires the mixed-corpus scoreboard")
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"]))
     if dirty and not args.allow_dirty:
         parser.error("commit the source under test before recording an acceptance baseline")
+    if args.scoreboard:
+        from acceptance.scoreboard import build_identity, verify_model_cache
+        model_cache = verify_model_cache(Path.home())
     expectations = json.loads(args.expected_terms.read_text()) if args.expected_terms else {}
     stage = Path(tempfile.mkdtemp(prefix="malbit-accept-")).resolve()
     print(f"acceptance evidence: {stage}", flush=True)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     print(f"commit: {commit}{'+dirty' if dirty else ''}", flush=True)
-    clips = prepare_inputs(stage)
+    clips = prepare_inputs(stage, public_only=args.scoreboard, full_fleurs=args.full_pinned_speech)
+    if args.scoreboard and not args.fleurs_only:
+        from acceptance.corpus import stage_extended_inputs
+        from scripts.fetch_scoreboard_inputs import ESC_FILES, HIKE_FILE, provision
+        provision()
+        data = ROOT / "eval/data"
+        clips.extend(stage_extended_inputs(
+            stage, data / HIKE_FILE, [data / "esc10-test" / name for name, _, _ in ESC_FILES],
+            complete_hike=args.full_pinned_speech,
+        ))
     if args.clip:
         clips = [clip for clip in clips if clip.path.stem == args.clip]
         if not clips:
@@ -351,9 +460,16 @@ def main():
     profile = stage / "profile"
     profile.mkdir()
     binary = build(stage, profile)
+    identity = None
+    if args.scoreboard:
+        identity = build_identity(f"{commit}{'+dirty' if dirty else ''}", binary, model_cache)
+        identity["replay_scope"] = "online only" if args.repeat == 1 else "online and network-restricted"
+        identity["corpus_scope"] = "full FLEURS control and HiKE" if args.full_pinned_speech else "smoke samples"
+        identity["observation_policy"] = "12-second EOF wait, with observations collected through Stop"
+        (stage / "scoreboard-build.json").write_text(json.dumps(identity, indent=2) + "\n")
     baseline = json.loads(args.compare_baseline.read_text()) if args.compare_baseline else None
     if args.repeat == 1:
-        checks = run(stage, profile, binary, clips, expectations)
+        checks = run(stage, profile, binary, clips, expectations, scoreboard_identity=identity)
     else:
         runs = []
         for index in range(1, args.repeat + 1):
@@ -361,13 +477,20 @@ def main():
             attempt.mkdir()
             print(f"acceptance run {index}: {attempt}", flush=True)
             try:
-                runs.append(run(attempt, profile, binary, clips, expectations))
+                runs.append(run(
+                    attempt, profile, binary, clips, expectations,
+                    scoreboard_identity=identity, network_cut=args.scoreboard and index == 2,
+                ))
             finally:
                 profile.rename(attempt / "profile")
             if index < args.repeat:
                 profile.mkdir()
         checks = {key: all(run_checks[key] for run_checks in runs) for key in runs[0]}
     (stage / "verdicts.json").write_text(json.dumps(checks, indent=2, sort_keys=True) + "\n")
+    if args.scoreboard:
+        evidence_checks = [passed for key, passed in checks.items()
+                           if key.endswith(("/input", "/snapshot"))]
+        return 0 if evidence_checks and all(evidence_checks) else 1
     if baseline is None:
         return 0 if all(checks.values()) else 1
     if baseline.keys() != checks.keys() or any(type(value) is not bool for value in baseline.values()):
